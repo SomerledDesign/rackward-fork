@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/Bestbow35/rackward/internal/collector"
-	"github.com/Bestbow35/rackward/internal/collector/httpx"
 	"github.com/Bestbow35/rackward/internal/model"
 )
 
@@ -45,17 +44,18 @@ var auditFields = []string{"audit_id", "message_timestamp", "address", "username
 // FetchLogs implements collector.LogReader.
 func (c *Collector) FetchLogs(ctx context.Context, since time.Time) (collector.Raw, error) {
 	raw := collector.Raw{}
-	ver := c.apiVersion(ctx, raw)
-	tlsCfg, err := httpx.TLSConfig(c.opts)
-	if err != nil {
-		return nil, err
-	}
-	ws := *c.base
-	ws.Scheme = map[string]string{"https": "wss", "http": "ws"}[c.base.Scheme]
-	ws.Path = "/api/" + ver
-	conn, err := dial(ctx, ws.String(), tlsCfg)
-	if err != nil {
-		return nil, err
+	var conn apiConn
+	if c.useREST(ctx, raw) {
+		rest := &restConn{base: strings.TrimRight(c.base.String(), "/") + "/api/v2.0", hc: c.restHC}
+		conn = rest
+	} else {
+		ver := c.apiVersion(ctx, raw)
+		rpc, err := c.dialRPC(ctx, ver)
+		if err != nil {
+			return nil, err
+		}
+		sess := &rpcSession{c: c, ver: ver, conn: rpc}
+		conn = sess
 	}
 	defer func() { _ = conn.Close() }()
 	ok, err := conn.Call(ctx, "auth.login_with_api_key", c.key)

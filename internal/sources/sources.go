@@ -362,7 +362,7 @@ var specs = []KindSpec{
 			insecureField,
 		}},
 	{Kind: "truenas", Label: "TrueNAS",
-		Help: "TrueNAS 25.04 or newer over its JSON-RPC API, with an API key of a Read-only Administrator user (setup guide §6).",
+		Help: "TrueNAS 25.04 or newer over its JSON-RPC API, with an API key of a Read-only Administrator user (setup guide §6). Older TrueNAS can use REST (`api: rest` in config.yaml).",
 		Fields: []Field{
 			{Name: "url", Label: "Address", Type: "text", Required: true, Placeholder: "https://10.0.0.20",
 				Help: "Use https://: TrueNAS revokes a key sent over http."},

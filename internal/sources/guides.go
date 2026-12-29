@@ -746,7 +746,7 @@ var guides = map[string]kindInfo{
 		Adds:  "Your TrueNAS system, NICs and bonds, installed apps (whether they run, their ports and updates), pools (with scrub and resilver), dataset sizes (for the Media page's storage), disks, temperatures, TrueNAS's own SMART alerts, and which datasets replication, cloud sync or rsync copy off the box, and the TrueNAS update the NAS has found.",
 		Guide: Guide{
 			Needs: []string{
-				"TrueNAS 25.04 or newer (older versions only have the REST API, which isn't supported).",
+				"TrueNAS 25.04 or newer (JSON-RPC). Older versions can be read over REST with api: rest in config.yaml.",
 				"An admin login to the TrueNAS web UI.",
 				"The Rackward host must reach TCP 443.",
 			},

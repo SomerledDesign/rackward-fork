@@ -6,6 +6,10 @@ and uses the section as the release notes, and the app shows it under *What's ne
 (decision 0034). Work not released yet goes under *Unreleased*. The `VERSION` file is the number a build from
 source carries; set it to the new number with the release's section.
 
+## Unreleased
+
+- **TrueNAS stays on JSON-RPC, and older boxes can still be read.** 25.04 and later keep using the WebSocket API (`wss://…/api/<version>`), with a reconnect if the socket drops. TrueNAS before 25.04 can be read over REST v2.0 (`api: rest`, or `auto` when `/api/versions` is missing). The address must be `https://`: TrueNAS revokes an API key sent over plain HTTP. Certificates are verified unless you set `ca_file` or `insecure: true`.
+
 ## v1.29.0 — 2026-12-28
 
 - **Cisco,** a new choice on the Sources page: Catalyst, Nexus and the small business switches (SG, CBS, C1200, C1300) with every port, its VLANs, PoE and port channels, which device is on which port in every
