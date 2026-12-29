@@ -2,6 +2,11 @@
 See ../README.md for the contract, docs/setup-guide.md §6 for access setup and decisions 0005 / 0016.
 TrueNAS 25.04+ over JSON-RPC 2.0 on a WebSocket (`wss://host/api/<version>`), API key of a Read-only
 Administrator. One connection per collection: dial → `auth.login_with_api_key` → reads → close.
+A dropped socket is redialled and re-authenticated once. `https://` only: the key is never sent
+over `http://` or `ws://` (TrueNAS revokes it). TLS is verified by default (`ca_file`, or
+`insecure: true` for a self-signed certificate).
+TrueNAS before 25.04: `api: rest`, or `api: auto` when `/api/versions` is missing and
+`GET /api/v2.0/core/ping` answers; the same reads go to REST v2.0 and the parser is unchanged.
 Fixtures: `testdata/truenas/25.10/` (TrueNAS 25.10.3, API v25.10.2).
 
 | Call | Raw file | Gives | When |

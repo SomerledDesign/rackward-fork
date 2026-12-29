@@ -144,6 +144,17 @@ func TestRackwardEnvOverlay(t *testing.T) {
 	}
 }
 
+func TestTrueNASRequiresHTTPSAndAllowsREST(t *testing.T) {
+	_, err := Parse([]byte("collectors:\n  truenas:\n    - { name: nas, enabled: true, url: \"http://10.0.0.20\", api_key: k }\n"), env(nil))
+	if err == nil || !strings.Contains(err.Error(), "must be https: TrueNAS revokes an API key") {
+		t.Errorf("plain http TrueNAS should fail, got %v", err)
+	}
+	r := mustParse(t, "collectors:\n  truenas:\n    - { name: nas, enabled: true, url: \"https://10.0.0.20\", api_key: k, api: rest }\n", nil)
+	if r.Config.Collectors.TrueNAS[0].API != "rest" {
+		t.Errorf("api = %q", r.Config.Collectors.TrueNAS[0].API)
+	}
+}
+
 func TestInsecureAndPlainHTTPWarn(t *testing.T) {
 	yml := `
 collectors:

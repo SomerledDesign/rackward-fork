@@ -128,8 +128,9 @@ collectors:
       enabled: false
       url: "https://10.0.0.20"
       api_key: ${RACKWARD_TRUENAS_API_KEY}
-      api: jsonrpc            # jsonrpc (TrueNAS 25.04+; auto = the same). REST isn't supported — decisions 0005, 0016
-      insecure: true
+      api: jsonrpc            # jsonrpc (TrueNAS 25.04+; default). auto: JSON-RPC, REST v2.0 only if /api/versions is missing. rest: TrueNAS before 25.04
+      insecure: true          # self-signed certificate; or ca_file: /etc/rackward/truenas-ca.pem
+      # Always https://. TrueNAS revokes an API key sent over http.
 
   # Routers and firewalls (M13, decision 0028). Each reports the router, its VLANs and networks, the WAN
   # (a gateway health item), the ARP table (feeds correlation), DHCP leases, port forwards and VPN peers.

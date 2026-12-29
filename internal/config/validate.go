@@ -272,12 +272,11 @@ func (c *Config) validateCollectors(v *validator) {
 		p := fmt.Sprintf("collectors.truenas[%d]", i)
 		checkHTTP(p, x.Common)
 		if x.Enabled {
-			v.required(p+".api_key", x.APIKey)
-			if x.API == "rest" {
-				v.bad(p+".api", "rest isn't supported: TrueNAS 25.04+ answers API keys over JSON-RPC only (decision 0005, 0016); use jsonrpc")
-			} else {
-				v.oneOf(p+".api", x.API, "auto", "jsonrpc")
+			if u, err := url.Parse(x.URL); err == nil && u.Scheme == "http" {
+				v.bad(p+".url", "must be https: TrueNAS revokes an API key sent over plain http")
 			}
+			v.required(p+".api_key", x.APIKey)
+			v.oneOf(p+".api", x.API, "auto", "jsonrpc", "rest")
 		}
 	}
 	for i, x := range c.Collectors.Unraid {

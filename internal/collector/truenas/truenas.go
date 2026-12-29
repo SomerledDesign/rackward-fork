@@ -1,8 +1,10 @@
-// Package truenas reads a TrueNAS host (25.04+) over its JSON-RPC 2.0
-// WebSocket API with a read-only API key (decision 0005, 0016): the system,
-// its NICs and its apps every run; pools, the boot pool, disks, temperatures and disk
-// alerts when health is due (collector.HealthDue). Only read methods are
-// sent (rpc.go allow-list).
+// Package truenas reads a TrueNAS host over its JSON-RPC 2.0 WebSocket API
+// (25.04+) with a read-only API key (decision 0005, 0016): the system, its
+// NICs and its apps every run; pools, the boot pool, disks, temperatures and
+// disk alerts when health is due (collector.HealthDue). Releases before
+// 25.04 can still be read over REST v2.0 (`api: rest`, or `auto` when
+// /api/versions is missing). Only read methods are sent (rpc.go allow-list).
+// The API key is never sent over http:// or ws://.
 package truenas
 
 import (
@@ -64,11 +66,12 @@ func init() {
 
 // Collector reads one TrueNAS host.
 type Collector struct {
-	name, key string
-	base      *url.URL
-	hc        *http.Client
-	opts      httpx.Options
-	log       *slog.Logger
+	name, key, api string
+	base           *url.URL
+	hc             *http.Client
+	restHC         *http.Client
+	opts           httpx.Options
+	log            *slog.Logger
 
 	mu      sync.Mutex
 	checked bool // the key's roles were checked (once per collector)
@@ -80,15 +83,36 @@ func New(c config.TrueNAS, log *slog.Logger) (*Collector, error) {
 		log = slog.Default()
 	}
 	u, err := url.Parse(strings.TrimRight(c.URL, "/"))
-	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-		return nil, fmt.Errorf("url must be http(s)://host, got %q", c.URL)
+	if err != nil || u.Host == "" {
+		return nil, fmt.Errorf("url must be https://host, got %q", c.URL)
+	}
+	if u.Scheme == "http" {
+		return nil, fmt.Errorf("%w: %s", ErrUnencrypted, c.URL)
+	}
+	if u.Scheme != "https" {
+		return nil, fmt.Errorf("url must be https://host, got %q", c.URL)
+	}
+	api := c.API
+	if api == "" {
+		api = "auto"
 	}
 	o := httpx.Options{Collector: c.Name, Insecure: c.Insecure, CAFile: c.CAFile, Log: log, Timeout: 15 * time.Second}
 	hc, err := httpx.New(o)
 	if err != nil {
 		return nil, err
 	}
-	return &Collector{name: c.Name, key: c.APIKey, base: u, hc: hc, opts: o, log: log}, nil
+	restOpts := o
+	restOpts.AllowWrite = restPOST
+	key := c.APIKey
+	restOpts.Auth = func(r *http.Request) {
+		r.Header.Set("Authorization", "Bearer "+key)
+		r.Header.Set("Accept", "application/json")
+	}
+	restHC, err := httpx.New(restOpts)
+	if err != nil {
+		return nil, err
+	}
+	return &Collector{name: c.Name, key: c.APIKey, api: api, base: u, hc: hc, restHC: restHC, opts: o, log: log}, nil
 }
 
 // Name implements collector.Collector.
@@ -140,12 +164,47 @@ func (c *Collector) apiVersion(ctx context.Context, raw collector.Raw) string {
 	return newest
 }
 
+// versionsListed reports whether GET /api/versions returned a JSON-RPC version list.
+func (c *Collector) versionsListed(ctx context.Context, raw collector.Raw) bool {
+	b, err := httpx.Get(ctx, c.hc, c.base.String()+"/api/versions")
+	if err != nil {
+		return false
+	}
+	raw[FileVersions] = b
+	var vs Versions
+	return json.Unmarshal(b, &vs) == nil && len(vs) > 0
+}
+
+// useREST decides the transport. JSON-RPC is the default. REST is used when
+// api: rest, or when api: auto and the host has no /api/versions but answers
+// the anonymous REST ping (TrueNAS before 25.04). The API key is not sent
+// during detection.
+func (c *Collector) useREST(ctx context.Context, raw collector.Raw) bool {
+	switch c.api {
+	case "rest":
+		return true
+	case "jsonrpc":
+		return false
+	}
+	if c.versionsListed(ctx, raw) {
+		return false
+	}
+	if c.restAvailable(ctx) {
+		c.log.Info("truenas: no JSON-RPC API versions; using REST v2.0 (TrueNAS before 25.04)", "collector", c.name)
+		return true
+	}
+	return false
+}
+
 // Fetch logs in with the API key and reads every file (health only when due).
 // A release can break an older API version it still serves (25.10.8 fails
 // interface.query on v25.10.0–.3): when the server refuses a read on the pinned
 // version, the newest it lists is tried instead.
 func (c *Collector) Fetch(ctx context.Context) (collector.Raw, error) {
 	raw := collector.Raw{}
+	if c.useREST(ctx, raw) {
+		return c.fetchREST(ctx, raw)
+	}
 	ver := c.apiVersion(ctx, raw)
 	out, err := c.fetch(ctx, raw, ver)
 	var refused *rpcError
@@ -162,28 +221,53 @@ func (c *Collector) Fetch(ctx context.Context) (collector.Raw, error) {
 	return c.fetch(ctx, collector.Raw{FileVersions: raw[FileVersions]}, newest)
 }
 
-// fetch reads every file over one API version.
-func (c *Collector) fetch(ctx context.Context, raw collector.Raw, ver string) (collector.Raw, error) {
-	raw[FileAPI] = []byte(ver + "\n")
+func (c *Collector) fetchREST(ctx context.Context, raw collector.Raw) (collector.Raw, error) {
+	raw[FileAPI] = []byte("rest-v2.0\n")
+	conn := &restConn{base: strings.TrimRight(c.base.String(), "/") + "/api/v2.0", hc: c.restHC}
+	return c.fetchWith(ctx, raw, conn)
+}
+
+func (c *Collector) dialRPC(ctx context.Context, ver string) (*rpcConn, error) {
 	tlsCfg, err := httpx.TLSConfig(c.opts)
 	if err != nil {
 		return nil, err
 	}
 	ws := *c.base
-	ws.Scheme = map[string]string{"https": "wss", "http": "ws"}[c.base.Scheme]
+	ws.Scheme = "wss"
 	ws.Path = "/api/" + ver
-	conn, err := dial(ctx, ws.String(), tlsCfg)
+	return dial(ctx, ws.String(), tlsCfg)
+}
+
+// fetch reads every file over one JSON-RPC API version.
+func (c *Collector) fetch(ctx context.Context, raw collector.Raw, ver string) (collector.Raw, error) {
+	raw[FileAPI] = []byte(ver + "\n")
+	conn, err := c.dialRPC(ctx, ver)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = conn.Close() }()
+	sess := &rpcSession{c: c, ver: ver, conn: conn}
+	defer func() { _ = sess.Close() }()
 
-	ok, err := conn.Call(ctx, "auth.login_with_api_key", c.key)
+	ok, err := sess.Call(ctx, "auth.login_with_api_key", c.key)
 	if err != nil {
 		return nil, fmt.Errorf("login: %w", err)
 	}
 	if string(ok) != "true" {
 		return nil, fmt.Errorf("login: API key refused (check it, and that its user is enabled)")
+	}
+	return c.fetchWith(ctx, raw, sess)
+}
+
+// fetchWith runs the shared read sequence on an authenticated session.
+func (c *Collector) fetchWith(ctx context.Context, raw collector.Raw, conn apiConn) (collector.Raw, error) {
+	if _, ok := conn.(*restConn); ok {
+		login, err := conn.Call(ctx, "auth.login_with_api_key", c.key)
+		if err != nil {
+			return nil, fmt.Errorf("login: %w", err)
+		}
+		if string(login) != "true" {
+			return nil, fmt.Errorf("login: API key refused (check it, and that its user is enabled)")
+		}
 	}
 	c.checkRoles(ctx, conn)
 
@@ -250,7 +334,7 @@ func (c *Collector) fetch(ctx context.Context, raw collector.Raw, ver string) (c
 
 // fetchDatasets reads the datasets with their sizes (decision 0046); backups
 // use their names too.
-func (c *Collector) fetchDatasets(ctx context.Context, conn *rpcConn, raw collector.Raw) {
+func (c *Collector) fetchDatasets(ctx context.Context, conn apiConn, raw collector.Raw) {
 	b, err := conn.Call(ctx, "pool.dataset.query", datasetQuery...)
 	if err != nil {
 		c.log.Warn("truenas: datasets not read", "collector", c.name, "err", err)
@@ -262,7 +346,7 @@ func (c *Collector) fetchDatasets(ctx context.Context, conn *rpcConn, raw collec
 
 // fetchBackups reads the backup tasks (M18). All or nothing: a part missing
 // would show datasets as unprotected that aren't.
-func (c *Collector) fetchBackups(ctx context.Context, conn *rpcConn, raw collector.Raw) {
+func (c *Collector) fetchBackups(ctx context.Context, conn apiConn, raw collector.Raw) {
 	files := []string{FileReplication, FileCloudSync, FileRsync, FileSnapTasks}
 	for _, x := range []struct {
 		file, method string
@@ -289,7 +373,7 @@ func (c *Collector) fetchBackups(ctx context.Context, conn *rpcConn, raw collect
 // appServiceRuns: TrueNAS answers app.query with an empty list both when no
 // app is installed and when its app service (Docker) isn't running. Docker
 // always has networks of its own, so a list of those means it answered.
-func (c *Collector) appServiceRuns(ctx context.Context, conn *rpcConn) bool {
+func (c *Collector) appServiceRuns(ctx context.Context, conn apiConn) bool {
 	b, err := conn.Call(ctx, "docker.network.query", []any{}, map[string]any{"select": []string{"name"}})
 	if err != nil {
 		c.log.Debug("truenas: app service not checked", "collector", c.name, "err", err)
@@ -301,7 +385,7 @@ func (c *Collector) appServiceRuns(ctx context.Context, conn *rpcConn) bool {
 
 // checkRoles warns (once) when the key's user can do more than read
 // (decision 0005). Rackward still only sends reads.
-func (c *Collector) checkRoles(ctx context.Context, conn *rpcConn) {
+func (c *Collector) checkRoles(ctx context.Context, conn apiConn) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.checked {

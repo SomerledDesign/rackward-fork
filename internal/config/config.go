@@ -517,7 +517,7 @@ type Proxmox struct {
 type TrueNAS struct {
 	Common `yaml:",inline"`
 	APIKey string `yaml:"api_key"`
-	API    string `yaml:"api"` // auto | rest | jsonrpc
+	API    string `yaml:"api"` // auto | jsonrpc | rest (rest: TrueNAS before 25.04)
 }
 
 // Unraid is an Unraid server (7.2+, or the Unraid Connect plugin) read over

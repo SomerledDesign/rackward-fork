@@ -1320,15 +1320,22 @@ collectors:
       url: "https://10.0.0.20"
       api_key: ${RACKWARD_TRUENAS_API_KEY}
       api: jsonrpc
-      insecure: true
+      insecure: true            # or ca_file: /etc/rackward/truenas-ca.pem
 ```
 **In the app:** Sources → **TrueNAS** → address + API key, **Test**, **Save** (the key is stored encrypted).
 
 ### Notes
 - **API version:** Rackward reads `/api/versions` (anonymous) and connects to the newest version
   it was checked against (`v25.10.2` … `v25.04.0`), so an upgrade can't change response shapes
-  under it. If none is served it uses the newest one and logs a warning.
-- **TrueNAS older than 25.04** (REST only) isn't supported: `api: rest` is a config error.
+  under it. If none is served it uses the newest one and logs a warning. `/api/current` is used
+  when the versions list cannot be read.
+- **TrueNAS older than 25.04:** set `api: rest` (REST `/api/v2.0`, Bearer API key, HTTPS only), or
+  leave `api: auto` and Rackward falls back to REST when `/api/versions` is missing and
+  `/api/v2.0/core/ping` answers. JSON-RPC is the default on 25.04+. On 25.04+ REST rejects API
+  keys, so do not force `api: rest` there.
+- **TLS:** certificates are verified. For a private CA set `ca_file`. `insecure: true` skips
+  verification (logged as a warning) for a self-signed homelab certificate.
+- **HTTPS only:** `http://` is a config error. TrueNAS revokes an API key sent unencrypted.
 - **Names:** once TrueNAS is a source, the NAS shows on the map under its own hostname (System →
   General → Hostname), not a controller's client alias.
 - **Logs** (§14a): `audit.query` (in the Read-only Administrator role), one call per audit database
