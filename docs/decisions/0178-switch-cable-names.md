@@ -24,9 +24,10 @@ Kevin wants to name some cables between switches, for example the one on
 - Each member of a LAG is its own cable and can have its own name. The map
   draws the LAG as one line and shows the unique names of its members.
 - Only a cable whose both ends are switches can be named.
-- On the map, a named cable shows a small pill above the line. Unnamed
-  cables look as they do today. The name is edited on the clicked cable's
-  card.
+- On the map, a named cable shows a small pill on the line. The pill slides
+  along that cable so it does not cover the speed, the port labels, another
+  name, or a device card. Unnamed cables look as they do today. The name is
+  edited on the clicked cable's card.
 - `config.yaml` may list names, addressed by device name and port (one end
   or both). A name set or cleared in the app is never overwritten from
   config.

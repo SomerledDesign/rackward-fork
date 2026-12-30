@@ -2829,18 +2829,12 @@ a.linklike:hover {
   color: var(--ink);
   z-index: 1000;
 }
-.edge-cable-name.pill,
-.edge-cable-name.port {
+.edge-cable-name.pill {
   padding: 2px 7px;
   border-radius: 999px;
   background: var(--panel);
   border: 1px solid var(--line-strong, var(--line));
   box-shadow: var(--shadow-sm);
-}
-.edge-cable-name.text {
-  padding: 0 2px;
-  color: var(--muted);
-  text-shadow: 0 0 4px var(--panel), 0 0 2px var(--panel);
 }
 .far .edge-cable-name {
   display: none;

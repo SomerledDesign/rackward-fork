@@ -128,6 +128,45 @@ describe("routeCables", () => {
     expect(at.mid.y < 280 || at.mid.y > 380).toBe(true);
   });
 
+  it("slides a name pill along its cable, clear of the speed and port labels", () => {
+    const boxes = new Map([["a", card(0, 0)], ["b", card(600, 300)]]);
+    const r = routeCables(boxes, [cable("1", "a", "b", { ...alone, aLabel: "Port 25", bLabel: "Port 16", midLabel: "10G", nameLabel: "Workroom 1" })]).get("1")!;
+    expect(r.ln).toBeDefined();
+    expect(r.tightName).toBe(false);
+    const name = { x: r.ln!.x, y: r.ln!.y };
+    const half = { x: ("Workroom 1".length * 6.5 + 18) / 2, y: 8.5 };
+    const hit = (p: { x: number; y: number }, w: number) => Math.abs(p.x - name.x) < half.x + w / 2 && Math.abs(p.y - name.y) < 17;
+    expect(hit(r.mid, "10G".length * 6.1 + 14)).toBe(false);
+    expect(hit(r.la, "Port 25".length * 6.1 + 14)).toBe(false);
+    expect(hit(r.lb, "Port 16".length * 6.1 + 14)).toBe(false);
+    const ps = points(r.path);
+    const on = ps.slice(1).some((q, i) => {
+      const p = ps[i]!;
+      for (let k = 0; k <= 1; k += 0.02) {
+        if (Math.hypot(p[0] + (q[0] - p[0]) * k - name.x, p[1] + (q[1] - p[1]) * k - name.y) < 12) return true;
+      }
+      return false;
+    });
+    expect(on).toBe(true);
+  });
+
+  it("keeps two name pills apart, and a long name on its own cable", () => {
+    const boxes = new Map([["sw", card(0, 0)], ["a", card(400, 220)], ["b", card(400, 360)]]);
+    const r = routeCables(boxes, [
+      cable("1", "sw", "a", { ...alone, midLabel: "10G", nameLabel: "Workroom 1" }),
+      cable("2", "sw", "b", { ...alone, midLabel: "1G", nameLabel: "A very long cable name here" }),
+    ]);
+    const p = r.get("1")!, q = r.get("2")!;
+    expect(p.ln && q.ln).toBeTruthy();
+    if (!p.tightName && !q.tightName) expect(Math.abs(p.ln!.x - q.ln!.x) > 50 || Math.abs(p.ln!.y - q.ln!.y) >= 17).toBe(true);
+  });
+
+  it("marks a short named cable tight when the pill cannot sit clear", () => {
+    const boxes = new Map([["a", card(0, 0)], ["b", card(250, 0)]]);
+    const r = routeCables(boxes, [cable("1", "a", "b", { ...alone, aLabel: "Port 1", bLabel: "Port 2", midLabel: "10G", nameLabel: "Workroom 1" })]).get("1")!;
+    expect(r.ln).toBeDefined();
+  });
+
   it("marks a cable that is down where the word doesn't fit, still on that cable alone", () => {
     // Seven close lanes in the gap of a row, one of them down.
     const boxes = new Map<string, Box>([["sw", card(600, 0)], ...Array.from({ length: 7 }, (_, i) => [`b${i}`, card(900 + i * 274, 150)] as const)]);

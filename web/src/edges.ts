@@ -30,7 +30,6 @@ export interface LinkEdgeData extends Record<string, unknown> {
   fold?: string; // every cable to the clients in this card (fold.ts)
   route?: Route; // where it's drawn, set once its devices are placed
   name?: string; // the user's name, when any member cable has one
-  nameStyle?: "pill" | "text" | "port"; // pill is the default; the others are for comparing looks
 }
 
 export type LinkEdge = Edge<LinkEdgeData, "link">;

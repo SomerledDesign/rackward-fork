@@ -255,12 +255,6 @@ function fitMap(inst: ReactFlowInstance<DeviceNode, MapEdge>, duration: number):
   return inst.setViewport({ x: left + (w - (r - l) * zoom) / 2 - l * zoom, y: top + (h - (b - t) * zoom) / 2 - t * zoom, zoom }, { duration });
 }
 
-/** pill (default), text or port: only for comparing looks; the map uses a pill. */
-function cableNameStyle(): "pill" | "text" | "port" {
-  const s = new URLSearchParams(window.location.search).get("cableNameStyle");
-  return s === "text" || s === "port" ? s : "pill";
-}
-
 /** Below this zoom the cards say only what can be read there: a large name, the state and one fact (decision 0112). */
 const FAR = 0.72;
 const TINY = 0.55; // and below this one the numbers on a front aren't drawn
@@ -1116,7 +1110,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
       const { offset, aLabel, bLabel } = e.data!;
       // A client's card already says the port it is plugged into. Following a VLAN, the label says more than that.
       const says = (id: string, on: string) => !(view && "tags" in view) && compact.has(id) && plugs.get(id)?.on === on && plugs.get(id)!.whole;
-      return [{ id: e.id, source: e.source, target: e.target, offset, aLabel, bLabel, aSaid: says(e.target, e.source), bSaid: says(e.source, e.target), aPlug: socket(e.source, e.data!.links), bPlug: socket(e.target, e.data!.links), midLabel: midText(e.data!, true), apart: !!(e.data!.down || e.data!.partial), backbone: hubs.has(e.source) && hubs.has(e.target) }];
+      return [{ id: e.id, source: e.source, target: e.target, offset, aLabel, bLabel, aSaid: says(e.target, e.source), bSaid: says(e.source, e.target), aPlug: socket(e.source, e.data!.links), bPlug: socket(e.target, e.data!.links), midLabel: midText(e.data!, true), nameLabel: e.data!.name, apart: !!(e.data!.down || e.data!.partial), backbone: hubs.has(e.source) && hubs.has(e.target) }];
     });
     if (dragging && last && last.took > SLOW && key.every((k, i) => k === last.key[i])) {
       // A very large map: while dragging, only the cables of what moves, the rest once it is dropped.
@@ -1158,7 +1152,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
       const cable = e as LinkEdge;
       const tones = view ? cable.data!.links.map((l) => view.links.get(l.id)) : [];
       const tone = tones.find((x) => x === "bad") ?? tones.find((x) => x === "warn") ?? tones.find(Boolean);
-      return { ...cable, className, data: { ...cable.data!, ...at, crowded, tip: e.id === (hovered ?? peek?.tip) && e.id !== picked, tone, faint: !found || (view ? !tone : !!trace && !lit), route: routes.get(e.id), nameStyle: cableNameStyle() } };
+      return { ...cable, className, data: { ...cable.data!, ...at, crowded, tip: e.id === (hovered ?? peek?.tip) && e.id !== picked, tone, faint: !found || (view ? !tone : !!trace && !lit), route: routes.get(e.id) } };
     });
     // One that is drawn as before stays the same object, so React Flow leaves it alone.
     const alike = (a: unknown, b: unknown) => a === b || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]));

@@ -36,7 +36,7 @@ export function LinkEdgeView({ id, source, target, data, selected }: EdgeProps<L
   const t = useInternalNode(target);
   if (!s || !t || !data?.route) return null;
 
-  const { path, mid, long, la, lb, tightA, tightB, tightMid, miniMid, pa, pb } = data.route;
+  const { path, mid, long, la, lb, tightA, tightB, tightMid, miniMid, pa, pb, ln, tightName } = data.route;
 
   const endpoint = (node: InternalNode, id?: string) => {
     const { device, server } = node.data as DeviceNodeData;
@@ -100,8 +100,14 @@ export function LinkEdgeView({ id, source, target, data, selected }: EdgeProps<L
         )}
         {label(data.aLabel, la, tightA)}
         {label(data.bLabel, lb, tightB)}
-        {data.name && !data.tip && !faint && (told || long > 90) && (
-          <CableNameLabel name={data.name} style={data.nameStyle ?? "pill"} mid={mid} port={la} long={long} />
+        {data.name && ln && !data.tip && !faint && (told || (!tightName && long > 70)) && (
+          <div
+            className="edge-cable-name pill"
+            title={data.name}
+            style={{ transform: `translate(-50%, -50%) translate(${ln.x}px, ${ln.y}px)` }}
+          >
+            {data.name.length > 22 && long < 180 ? `${data.name.slice(0, 20)}…` : data.name}
+          </div>
         )}
         {!data.tip && !faint && onMiddle && (told || (!tightMid && (data.down || data.partial || long > 150))) && (
           <div
@@ -113,36 +119,6 @@ export function LinkEdgeView({ id, source, target, data, selected }: EdgeProps<L
         )}
       </EdgeLabelRenderer>
     </>
-  );
-}
-
-/** A named cable: a pill above the line (the default), plain text along it, or a tag at the port. */
-function CableNameLabel({ name, style, mid, port, long }: {
-  name: string;
-  style: "pill" | "text" | "port";
-  mid: { x: number; y: number };
-  port: { x: number; y: number };
-  long: number;
-}) {
-  const short = name.length > 22 && long < 180 ? `${name.slice(0, 20)}…` : name;
-  if (style === "text") {
-    return (
-      <div className="edge-cable-name text" title={name} style={{ transform: `translate(-50%, -50%) translate(${mid.x}px, ${mid.y - 14}px)` }}>
-        {short}
-      </div>
-    );
-  }
-  if (style === "port") {
-    return (
-      <div className="edge-cable-name port" title={name} style={{ transform: `translate(-50%, -120%) translate(${port.x}px, ${port.y}px)` }}>
-        {short}
-      </div>
-    );
-  }
-  return (
-    <div className="edge-cable-name pill" title={name} style={{ transform: `translate(-50%, -50%) translate(${mid.x}px, ${mid.y - 16}px)` }}>
-      {short}
-    </div>
   );
 }
 
