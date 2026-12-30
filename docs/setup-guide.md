@@ -1960,7 +1960,8 @@ search finds both. *Use the source's name* in the same window goes back to it.
 the name, as a small pill on the line. The name is kept in Rackward across scans and restarts; nothing is
 written to the switch. Either end can be used. If the cable moves to another port, the name stays with the
 old ports. Optional `cables:` in `config.yaml` can set names by device and port; a name you set on the map
-is never overwritten from the file.
+is never overwritten from the file. The names do not change the database schema version, so a later
+official release can still upgrade the database.
 
 ## 9b. VMware ESXi (over SNMP)
 

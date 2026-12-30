@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"testing"
 
 	"github.com/Bestbow35/rackward/internal/config"
@@ -61,6 +62,80 @@ func TestCableNameMovesStayWithThePorts(t *testing.T) {
 	}
 	if CableNameOf(names, oldA, oldB) != "Workroom 1" {
 		t.Fatal("the name stays with the original ports")
+	}
+}
+
+func TestCableNamesDoNotRaiseTheSchemaVersion(t *testing.T) {
+	ctx := context.Background()
+	path := t.TempDir() + "/p.db"
+	s, err := Open(ctx, path, quiet())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.SchemaVersion() != LatestSchema() {
+		t.Fatalf("schema %d, want %d", s.SchemaVersion(), LatestSchema())
+	}
+	if err := s.SetCableName(ctx, CableEnd{"dev_sw1", "Port 3"}, CableEnd{"dev_sw2", "Port 1"}, "Workroom 1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	// Starting again is harmless and keeps the name.
+	s, err = Open(ctx, path, quiet())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	if s.SchemaVersion() != LatestSchema() {
+		t.Fatalf("schema after restart %d, want %d", s.SchemaVersion(), LatestSchema())
+	}
+	names, err := s.CableNames(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if CableNameOf(names, CableEnd{"dev_sw1", "Port 3"}, CableEnd{"dev_sw2", "Port 1"}) != "Workroom 1" {
+		t.Fatal("the name was lost on restart")
+	}
+}
+
+func TestEarlierForkSchemaNumberIsReleased(t *testing.T) {
+	ctx := context.Background()
+	path := t.TempDir() + "/p.db"
+	s, err := Open(ctx, path, quiet())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetCableName(ctx, CableEnd{"dev_sw1", "Port 3"}, CableEnd{"dev_sw2", "Port 1"}, "Workroom 1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO goose_db_version (version_id, is_applied) VALUES (85, 1)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s, err = Open(ctx, path, quiet())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	if s.SchemaVersion() != LatestSchema() {
+		t.Fatalf("schema %d, want %d", s.SchemaVersion(), LatestSchema())
+	}
+	names, err := s.CableNames(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if CableNameOf(names, CableEnd{"dev_sw1", "Port 3"}, CableEnd{"dev_sw2", "Port 1"}) != "Workroom 1" {
+		t.Fatal("releasing the fork schema number lost the name")
 	}
 }
 

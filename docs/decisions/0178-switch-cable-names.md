@@ -34,6 +34,9 @@ Kevin wants to name some cables between switches, for example the one on
 
 ## Consequences
 
-- Migration 00085 adds `cable_name`. A v1.26.0 database upgrades with its
-  data; the new table starts empty.
+- `cable_name` is created at startup with `CREATE TABLE IF NOT EXISTS`. It
+  does not use a numbered migration and does not raise the schema version,
+  so an official release can still apply its own 00083, 00084 and later.
+  A v1.26.0 database stays at schema 82; a v1.29.0 database stays at 84.
+  Official binaries ignore the extra table.
 - Rack cable labels and printable labels are unchanged.
