@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/Bestbow35/rackward/internal/model"
 	"github.com/Bestbow35/rackward/internal/store"
 )
 
@@ -38,7 +37,7 @@ func (s *server) putCableName(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		da, db := ix.devices[l.A.DeviceID], ix.devices[l.B.DeviceID]
-		if da == nil || db == nil || da.Kind != model.KindSwitch || db.Kind != model.KindSwitch {
+		if da == nil || db == nil || !store.SwitchKind(da.Kind) || !store.SwitchKind(db.Kind) {
 			writeError(w, http.StatusBadRequest, "only a cable between two switches can be named")
 			return
 		}

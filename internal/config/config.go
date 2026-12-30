@@ -32,9 +32,10 @@ type Config struct {
 	Cables     []Cable    `yaml:"cables"`
 }
 
-// Cable is an optional name for a cable between two switches, addressed by
-// device name and port (decision 0178). One end is enough when that port
-// has one cable. A name set in the app is never overwritten from here.
+// Cable is an optional name for a cable between two switches, managed or
+// unmanaged, addressed by device name and port (decision 0178). One end is
+// enough when that device has one cable. A port may be empty when that end
+// has no recorded port. A name set in the app is never overwritten from here.
 type Cable struct {
 	Device string   `yaml:"device"`
 	Port   string   `yaml:"port"`

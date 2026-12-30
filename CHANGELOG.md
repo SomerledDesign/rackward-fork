@@ -8,7 +8,7 @@ source carries; set it to the new number with the release's section.
 
 ## Unreleased
 
-- **Name a cable between two switches.** Click the cable on the map, type a name, and it shows as a small pill on the line. The pill slides along that cable so it stays clear of the speed, the port labels and other names. Unnamed cables look as they do today. The name stays after a scan or a restart, and discovery never changes it. If the cable moves to another port, the name stays with the old ports. You can also list names in `config.yaml` by switch and port. The names live in their own table and do not change the database schema version.
+- **Name a cable between two switches.** Click the cable on the map, type a name, and it shows as a small pill on the line. Either end may be a managed switch, an unmanaged switch, or one added by hand, and a missing port on one end is kept. The pill slides along that cable so it stays clear of the speed, the port labels and other names. Unnamed cables look as they do today. The name stays after a scan or a restart, and discovery never changes it. If the cable moves to another port, the name stays with the old ports. You can also list names in `config.yaml` by switch and port. The names live in their own table and do not change the database schema version.
 
 ## v1.26.0 — 2026-12-28
 

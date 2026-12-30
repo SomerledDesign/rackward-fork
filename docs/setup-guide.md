@@ -1862,12 +1862,13 @@ ones a source found. Rackward shows your name everywhere; the device and its sou
 to the old name (a service, an alert rule or an action in `config.yaml`, a log's sender) keeps working, and
 search finds both. *Use the source's name* in the same window goes back to it.
 
-**Cable names.** On the map, click a cable between two switches and give it a name. Only named cables show
-the name, as a small pill on the line. The name is kept in Rackward across scans and restarts; nothing is
-written to the switch. Either end can be used. If the cable moves to another port, the name stays with the
-old ports. Optional `cables:` in `config.yaml` can set names by device and port; a name you set on the map
-is never overwritten from the file. The names do not change the database schema version, so a later
-official release can still upgrade the database.
+**Cable names.** On the map, click a cable between two switches and give it a name. Either end may be a
+managed switch, an unmanaged switch, or one added by hand. Only named cables show the name, as a small
+pill on the line. The name is kept in Rackward across scans and restarts; nothing is written to the switch.
+Either end can be used. If one end has no recorded port, the name still stays with that cable. If the cable
+moves to another port, the name stays with the old ports. Optional `cables:` in `config.yaml` can set names
+by device and port; a name you set on the map is never overwritten from the file. The names do not change
+the database schema version, so a later official release can still upgrade the database.
 
 ## 9b. VMware ESXi (over SNMP)
 

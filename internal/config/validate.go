@@ -129,11 +129,11 @@ func (c *Config) validate() (warnings, problems []string) {
 		if one == two {
 			v.bad(p, "name a cable by one end (device + port) or by both ends (a and b)")
 		}
-		if one && (strings.TrimSpace(x.Device) == "" || strings.TrimSpace(x.Port) == "") {
-			v.bad(p, "device and port are both needed")
+		if one && strings.TrimSpace(x.Device) == "" {
+			v.bad(p, "device is needed")
 		}
-		if two && (strings.TrimSpace(x.A.Device) == "" || strings.TrimSpace(x.A.Port) == "" || strings.TrimSpace(x.B.Device) == "" || strings.TrimSpace(x.B.Port) == "") {
-			v.bad(p, "a and b each need a device and a port")
+		if two && (strings.TrimSpace(x.A.Device) == "" || strings.TrimSpace(x.B.Device) == "") {
+			v.bad(p, "a and b each need a device")
 		}
 	}
 	return v.warnings, v.problems

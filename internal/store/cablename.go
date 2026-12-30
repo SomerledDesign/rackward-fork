@@ -241,6 +241,12 @@ func (s *Store) ApplyCableSeeds(ctx context.Context, seeds []config.Cable) error
 	linkAt := func(end CableEnd) (CableEnd, CableEnd, bool) {
 		var hit []diff.Link
 		for _, l := range st.Links {
+			if end.Port == "" {
+				if l.A.DeviceID == end.Device || l.B.DeviceID == end.Device {
+					hit = append(hit, l)
+				}
+				continue
+			}
 			if (l.A.DeviceID == end.Device && l.A.Interface == end.Port) || (l.B.DeviceID == end.Device && l.B.Interface == end.Port) {
 				hit = append(hit, l)
 			}
@@ -281,6 +287,11 @@ func (s *Store) ApplyCableSeeds(ctx context.Context, seeds []config.Cable) error
 	return nil
 }
 
+// SwitchKind is a managed switch, an unmanaged one, or one added by hand.
+func SwitchKind(k model.DeviceKind) bool {
+	return k == model.KindSwitch || k == model.KindUnmanaged
+}
+
 func switchPair(st *diff.State, a, b CableEnd) bool {
 	var ka, kb model.DeviceKind
 	for _, d := range st.Devices {
@@ -291,5 +302,5 @@ func switchPair(st *diff.State, a, b CableEnd) bool {
 			kb = d.Kind
 		}
 	}
-	return ka == model.KindSwitch && kb == model.KindSwitch
+	return SwitchKind(ka) && SwitchKind(kb)
 }
