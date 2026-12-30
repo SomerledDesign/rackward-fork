@@ -35,10 +35,10 @@ storage:
 # cables:
 #   - device: sw-core-01
 #     port: Port 25
-#     name: Workroom 1
+#     name: core uplink
 #   - a: { device: sw-core-01, port: Port 17 }
 #     b: { device: sw-access-01, port: Port 16 }
-#     name: Lounge uplink
+#     name: access uplink
 
 log:
   level: info          # debug | info | warn | error

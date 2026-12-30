@@ -33,21 +33,21 @@ func TestNameCableBetweenAnySwitches(t *testing.T) {
 		t.Fatal("the lab has no switch port or server port")
 	}
 
-	resp, body := do(t, nil, "POST", u+"/api/devices", `{"name": "Electronics bench 8-port", "kind": "unmanaged", "ports": 8}`)
+	resp, body := do(t, nil, "POST", u+"/api/devices", `{"name": "sw-bench-01", "kind": "unmanaged", "ports": 8}`)
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("add bench: %d %s", resp.StatusCode, body)
 	}
 	bench := decode[struct{ ID string }](t, body).ID
-	resp, body = do(t, nil, "POST", u+"/api/devices", `{"name": "NAS array 5-port", "kind": "unmanaged", "ports": 5}`)
+	resp, body = do(t, nil, "POST", u+"/api/devices", `{"name": "sw-storage-01", "kind": "unmanaged", "ports": 5}`)
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("add nas switch: %d %s", resp.StatusCode, body)
 	}
 	nas := decode[struct{ ID string }](t, body).ID
-	resp, body = do(t, nil, "POST", u+"/api/devices", `{"name": "Hiro", "kind": "unmanaged"}`)
+	resp, body = do(t, nil, "POST", u+"/api/devices", `{"name": "sw-spare-01", "kind": "unmanaged"}`)
 	if resp.StatusCode != http.StatusCreated {
-		t.Fatalf("add Hiro: %d %s", resp.StatusCode, body)
+		t.Fatalf("add sw-spare-01: %d %s", resp.StatusCode, body)
 	}
-	hiro := decode[struct{ ID string }](t, body).ID
+	spare := decode[struct{ ID string }](t, body).ID
 
 	link := func(body string) string {
 		t.Helper()
@@ -59,7 +59,7 @@ func TestNameCableBetweenAnySwitches(t *testing.T) {
 	}
 	managed := link(`{"a": {"device_id": "` + sw + `", "interface": "` + swPort + `"}, "b": {"device_id": "` + bench + `", "interface": "Port1"}}`)
 	unmanaged := link(`{"a": {"device_id": "` + bench + `", "interface": "Port3"}, "b": {"device_id": "` + nas + `", "interface": "Port1"}}`)
-	missing := link(`{"a": {"device_id": "` + sw + `"}, "b": {"device_id": "` + hiro + `"}}`)
+	missing := link(`{"a": {"device_id": "` + sw + `"}, "b": {"device_id": "` + spare + `"}}`)
 	other := link(`{"a": {"device_id": "` + host + `", "interface": "` + hostPort + `"}, "b": {"device_id": "` + nas + `", "interface": "Port2"}}`)
 
 	name := func(id, n string) (int, string) {
@@ -67,13 +67,13 @@ func TestNameCableBetweenAnySwitches(t *testing.T) {
 		resp, out := do(t, nil, "PUT", u+"/api/links/"+id+"/name", `{"name": "`+n+`"}`)
 		return resp.StatusCode, out
 	}
-	if code, out := name(managed, "Bench uplink"); code != 200 {
+	if code, out := name(managed, "bench link"); code != 200 {
 		t.Fatalf("managed to unmanaged: %d %s", code, out)
 	}
-	if code, out := name(unmanaged, "NAS uplink"); code != 200 {
+	if code, out := name(unmanaged, "storage link"); code != 200 {
 		t.Fatalf("unmanaged to unmanaged: %d %s", code, out)
 	}
-	if code, out := name(missing, "Hiro"); code != 200 {
+	if code, out := name(missing, "spare link"); code != 200 {
 		t.Fatalf("missing far port: %d %s", code, out)
 	}
 	if code, _ := name(other, "no"); code != http.StatusBadRequest {
@@ -86,7 +86,7 @@ func TestNameCableBetweenAnySwitches(t *testing.T) {
 	for _, l := range topo.Links {
 		got[l.ID] = l.Name
 	}
-	if got[managed] != "Bench uplink" || got[unmanaged] != "NAS uplink" || got[missing] != "Hiro" {
+	if got[managed] != "bench link" || got[unmanaged] != "storage link" || got[missing] != "spare link" {
 		t.Fatalf("topology names: %+v", got)
 	}
 }

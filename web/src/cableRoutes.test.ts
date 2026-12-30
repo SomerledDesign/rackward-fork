@@ -130,11 +130,11 @@ describe("routeCables", () => {
 
   it("slides a name pill along its cable, clear of the speed and port labels", () => {
     const boxes = new Map([["a", card(0, 0)], ["b", card(600, 300)]]);
-    const r = routeCables(boxes, [cable("1", "a", "b", { ...alone, aLabel: "Port 25", bLabel: "Port 16", midLabel: "10G", nameLabel: "Workroom 1" })]).get("1")!;
+    const r = routeCables(boxes, [cable("1", "a", "b", { ...alone, aLabel: "Port 25", bLabel: "Port 16", midLabel: "10G", nameLabel: "core uplink" })]).get("1")!;
     expect(r.ln).toBeDefined();
     expect(r.tightName).toBe(false);
     const name = { x: r.ln!.x, y: r.ln!.y };
-    const half = { x: ("Workroom 1".length * 7.2 + 20) / 2, y: 10 };
+    const half = { x: ("core uplink".length * 7.2 + 20) / 2, y: 10 };
     const hit = (p: { x: number; y: number }, w: number) => Math.abs(p.x - name.x) < half.x + w / 2 && Math.abs(p.y - name.y) < 17;
     expect(hit(r.mid, "10G".length * 6.1 + 14)).toBe(false);
     expect(hit(r.la, "Port 25".length * 6.1 + 14)).toBe(false);
@@ -153,7 +153,7 @@ describe("routeCables", () => {
   it("keeps two name pills apart, and a long name on its own cable", () => {
     const boxes = new Map([["sw", card(0, 0)], ["a", card(400, 220)], ["b", card(400, 360)]]);
     const r = routeCables(boxes, [
-      cable("1", "sw", "a", { ...alone, midLabel: "10G", nameLabel: "Workroom 1" }),
+      cable("1", "sw", "a", { ...alone, midLabel: "10G", nameLabel: "core uplink" }),
       cable("2", "sw", "b", { ...alone, midLabel: "1G", nameLabel: "A very long cable name here" }),
     ]);
     const p = r.get("1")!, q = r.get("2")!;
@@ -163,10 +163,10 @@ describe("routeCables", () => {
 
   it("keeps a short named cable's pill on that cable, clear of the speed label", () => {
     const boxes = new Map([["a", card(0, 0)], ["b", card(250, 0)]]);
-    const r = routeCables(boxes, [cable("1", "a", "b", { ...alone, aLabel: "Port 1", bLabel: "Port 2", midLabel: "10G", nameLabel: "Workroom 1" })]).get("1")!;
+    const r = routeCables(boxes, [cable("1", "a", "b", { ...alone, aLabel: "Port 1", bLabel: "Port 2", midLabel: "10G", nameLabel: "core uplink" })]).get("1")!;
     expect(r.ln).toBeDefined();
     const name = r.ln!;
-    const half = { x: ("Workroom 1".length * 7.2 + 20) / 2, y: 10 };
+    const half = { x: ("core uplink".length * 7.2 + 20) / 2, y: 10 };
     const hit = (p: { x: number; y: number }, w: number) => Math.abs(p.x - name.x) < half.x + w / 2 && Math.abs(p.y - name.y) < 18;
     expect(hit(r.mid, "10G".length * 6.1 + 14)).toBe(false);
     const ps = points(r.path);

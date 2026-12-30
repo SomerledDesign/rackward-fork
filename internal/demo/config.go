@@ -51,13 +51,13 @@ alerts:
 cables:
   - device: sw-core-01
     port: Port 25
-    name: Workroom 1
+    name: core uplink
   - device: sw-core-01
     port: Port 17
-    name: Lounge uplink
+    name: access uplink
   - a: { device: sw-core-01, port: "Port 13" }
     b: { device: sw-desk-01, port: "Port 1" }
-    name: Desk uplink
+    name: desk link
 `
 
 // Config is the demo configuration with its database under dir. No file or

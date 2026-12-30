@@ -13,25 +13,25 @@ func TestCableNameSurvivesAndConfigDoesNotOverwrite(t *testing.T) {
 	s := open(t)
 	ctx := context.Background()
 	a, b := CableEnd{"dev_sw1", "Port 3"}, CableEnd{"dev_sw2", "Port 1"}
-	if err := s.SetCableName(ctx, a, b, "Workroom 1"); err != nil {
+	if err := s.SetCableName(ctx, a, b, "core uplink"); err != nil {
 		t.Fatal(err)
 	}
 	// Either end finds the same cable.
-	if err := s.SetCableName(ctx, b, a, "Workroom 1"); err != nil {
+	if err := s.SetCableName(ctx, b, a, "core uplink"); err != nil {
 		t.Fatal(err)
 	}
 	names, err := s.CableNames(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := CableNameOf(names, a, b); got != "Workroom 1" {
+	if got := CableNameOf(names, a, b); got != "core uplink" {
 		t.Fatalf("name = %q", got)
 	}
 	if err := s.SeedCableName(ctx, a, b, "from config"); err != nil {
 		t.Fatal(err)
 	}
 	names, _ = s.CableNames(ctx)
-	if got := CableNameOf(names, b, a); got != "Workroom 1" {
+	if got := CableNameOf(names, b, a); got != "core uplink" {
 		t.Fatalf("config overwrote the user's name: %q", got)
 	}
 	if err := s.SetCableName(ctx, a, b, ""); err != nil {
@@ -54,14 +54,14 @@ func TestCableNameMovesStayWithThePorts(t *testing.T) {
 	ctx := context.Background()
 	oldA, oldB := CableEnd{"dev_sw1", "Port 3"}, CableEnd{"dev_sw2", "Port 1"}
 	newA, newB := CableEnd{"dev_sw1", "Port 4"}, CableEnd{"dev_sw2", "Port 1"}
-	if err := s.SetCableName(ctx, oldA, oldB, "Workroom 1"); err != nil {
+	if err := s.SetCableName(ctx, oldA, oldB, "core uplink"); err != nil {
 		t.Fatal(err)
 	}
 	names, _ := s.CableNames(ctx)
 	if CableNameOf(names, newA, newB) != "" {
 		t.Fatal("a moved cable must not take the old name")
 	}
-	if CableNameOf(names, oldA, oldB) != "Workroom 1" {
+	if CableNameOf(names, oldA, oldB) != "core uplink" {
 		t.Fatal("the name stays with the original ports")
 	}
 }
@@ -76,7 +76,7 @@ func TestCableNamesDoNotRaiseTheSchemaVersion(t *testing.T) {
 	if s.SchemaVersion() != LatestSchema() {
 		t.Fatalf("schema %d, want %d", s.SchemaVersion(), LatestSchema())
 	}
-	if err := s.SetCableName(ctx, CableEnd{"dev_sw1", "Port 3"}, CableEnd{"dev_sw2", "Port 1"}, "Workroom 1"); err != nil {
+	if err := s.SetCableName(ctx, CableEnd{"dev_sw1", "Port 3"}, CableEnd{"dev_sw2", "Port 1"}, "core uplink"); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.Close(); err != nil {
@@ -95,7 +95,7 @@ func TestCableNamesDoNotRaiseTheSchemaVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if CableNameOf(names, CableEnd{"dev_sw1", "Port 3"}, CableEnd{"dev_sw2", "Port 1"}) != "Workroom 1" {
+	if CableNameOf(names, CableEnd{"dev_sw1", "Port 3"}, CableEnd{"dev_sw2", "Port 1"}) != "core uplink" {
 		t.Fatal("the name was lost on restart")
 	}
 }
@@ -107,7 +107,7 @@ func TestEarlierForkSchemaNumberIsReleased(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SetCableName(ctx, CableEnd{"dev_sw1", "Port 3"}, CableEnd{"dev_sw2", "Port 1"}, "Workroom 1"); err != nil {
+	if err := s.SetCableName(ctx, CableEnd{"dev_sw1", "Port 3"}, CableEnd{"dev_sw2", "Port 1"}, "core uplink"); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.Close(); err != nil {
@@ -135,7 +135,7 @@ func TestEarlierForkSchemaNumberIsReleased(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if CableNameOf(names, CableEnd{"dev_sw1", "Port 3"}, CableEnd{"dev_sw2", "Port 1"}) != "Workroom 1" {
+	if CableNameOf(names, CableEnd{"dev_sw1", "Port 3"}, CableEnd{"dev_sw2", "Port 1"}) != "core uplink" {
 		t.Fatal("releasing the fork schema number lost the name")
 	}
 }
@@ -143,19 +143,19 @@ func TestEarlierForkSchemaNumberIsReleased(t *testing.T) {
 func TestCableNamesOnAnySwitchEnds(t *testing.T) {
 	s := open(t)
 	ctx := context.Background()
-	managed, err := s.AddManualDevice(ctx, ManualDevice{Name: "Dumbledore", Kind: model.KindSwitch, Ports: 8})
+	managed, err := s.AddManualDevice(ctx, ManualDevice{Name: "sw-core-01", Kind: model.KindSwitch, Ports: 8})
 	if err != nil {
 		t.Fatal(err)
 	}
-	bench, err := s.AddManualDevice(ctx, ManualDevice{Name: "Electronics bench 8-port", Kind: model.KindUnmanaged, Ports: 8})
+	bench, err := s.AddManualDevice(ctx, ManualDevice{Name: "sw-bench-01", Kind: model.KindUnmanaged, Ports: 8})
 	if err != nil {
 		t.Fatal(err)
 	}
-	nas, err := s.AddManualDevice(ctx, ManualDevice{Name: "NAS array 5-port", Kind: model.KindUnmanaged, Ports: 5})
+	nas, err := s.AddManualDevice(ctx, ManualDevice{Name: "sw-storage-01", Kind: model.KindUnmanaged, Ports: 5})
 	if err != nil {
 		t.Fatal(err)
 	}
-	hiro, err := s.AddManualDevice(ctx, ManualDevice{Name: "Hiro", Kind: model.KindUnmanaged})
+	spare, err := s.AddManualDevice(ctx, ManualDevice{Name: "sw-spare-01", Kind: model.KindUnmanaged})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,7 +169,7 @@ func TestCableNamesOnAnySwitchEnds(t *testing.T) {
 	if _, err := s.AddManualLink(ctx, ManualLinkEnd{bench, "Port3"}, ManualLinkEnd{nas, "Port1"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.AddManualLink(ctx, ManualLinkEnd{managed, "Port5"}, ManualLinkEnd{hiro, ""}); err != nil {
+	if _, err := s.AddManualLink(ctx, ManualLinkEnd{managed, "Port5"}, ManualLinkEnd{spare, ""}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.AddManualLink(ctx, ManualLinkEnd{managed, "Port6"}, ManualLinkEnd{server, "Port1"}); err != nil {
@@ -177,10 +177,10 @@ func TestCableNamesOnAnySwitchEnds(t *testing.T) {
 	}
 
 	if err := s.ApplyCableSeeds(ctx, []config.Cable{
-		{Device: "Dumbledore", Port: "Port3", Name: "Bench uplink"},
-		{Device: "Electronics bench 8-port", Port: "Port3", Name: "NAS uplink"},
-		{Device: "Dumbledore", Port: "Port5", Name: "Hiro"},
-		{Device: "Dumbledore", Port: "Port6", Name: "not a switch"},
+		{Device: "sw-core-01", Port: "Port3", Name: "bench link"},
+		{Device: "sw-bench-01", Port: "Port3", Name: "storage link"},
+		{Device: "sw-core-01", Port: "Port5", Name: "spare link"},
+		{Device: "sw-core-01", Port: "Port6", Name: "not a switch"},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -188,13 +188,13 @@ func TestCableNamesOnAnySwitchEnds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if CableNameOf(names, CableEnd{managed, "Port3"}, CableEnd{bench, "Port1"}) != "Bench uplink" {
+	if CableNameOf(names, CableEnd{managed, "Port3"}, CableEnd{bench, "Port1"}) != "bench link" {
 		t.Fatal("managed to unmanaged was not named")
 	}
-	if CableNameOf(names, CableEnd{bench, "Port3"}, CableEnd{nas, "Port1"}) != "NAS uplink" {
+	if CableNameOf(names, CableEnd{bench, "Port3"}, CableEnd{nas, "Port1"}) != "storage link" {
 		t.Fatal("unmanaged to unmanaged was not named")
 	}
-	if CableNameOf(names, CableEnd{managed, "Port5"}, CableEnd{hiro, ""}) != "Hiro" {
+	if CableNameOf(names, CableEnd{managed, "Port5"}, CableEnd{spare, ""}) != "spare link" {
 		t.Fatal("a cable with no far port was not named")
 	}
 	if CableNameOf(names, CableEnd{managed, "Port6"}, CableEnd{server, "Port1"}) != "" {
@@ -213,14 +213,14 @@ func TestCableNamesOnAnySwitchEnds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if CableNameOf(names, CableEnd{managed, "Port5"}, CableEnd{hiro, ""}) != "Hiro" {
+	if CableNameOf(names, CableEnd{managed, "Port5"}, CableEnd{spare, ""}) != "spare link" {
 		t.Fatal("the name was lost after a rescan")
 	}
-	if err := s.ApplyCableSeeds(ctx, []config.Cable{{Device: "Hiro", Name: "Hiro"}}); err != nil {
+	if err := s.ApplyCableSeeds(ctx, []config.Cable{{Device: "sw-spare-01", Name: "spare link"}}); err != nil {
 		t.Fatal(err)
 	}
 	names, _ = s.CableNames(ctx)
-	if CableNameOf(names, CableEnd{managed, "Port5"}, CableEnd{hiro, ""}) != "Hiro" {
+	if CableNameOf(names, CableEnd{managed, "Port5"}, CableEnd{spare, ""}) != "spare link" {
 		t.Fatal("seeding by the end with no port failed")
 	}
 }
@@ -229,7 +229,7 @@ func TestApplyCableSeedsByOneEnd(t *testing.T) {
 	// Seed matching is covered with a live demo-like state in the API test;
 	// here a seed with no inventory is a no-op.
 	s := open(t)
-	if err := s.ApplyCableSeeds(context.Background(), []config.Cable{{Device: "sw-core-01", Port: "Port 3", Name: "Workroom 1"}}); err != nil {
+	if err := s.ApplyCableSeeds(context.Background(), []config.Cable{{Device: "sw-core-01", Port: "Port 3", Name: "core uplink"}}); err != nil {
 		t.Fatal(err)
 	}
 }

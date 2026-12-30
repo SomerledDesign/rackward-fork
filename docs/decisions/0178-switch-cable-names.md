@@ -8,8 +8,8 @@ Date: 2026-12-30
 The map already draws every cable and labels its ports when there is room.
 Rack patch cables have their own `label`, and printable cable labels use a
 short tag. Neither names a discovered or hand-added link on the map.
-Kevin wants to name some cables between switches, for example the one on
-`Dumbledore` port 3, and see that name on the map.
+Some cables between switches need a name of their own, for example the
+cable on `sw-core-01` port 3, shown on the map.
 
 ## Decision
 

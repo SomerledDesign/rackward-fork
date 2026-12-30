@@ -19,7 +19,7 @@ describe("a bond", () => {
     expect(buildEdges([link("1", "Port 1", "up", { no_data }), link("2", "Port 2", "up")])[0]!.data!.noData).toBeUndefined();
   });
   it("shows the names of its named members", () => {
-    expect(cableName([link("1", "Port 1", "up", { name: "Workroom 1" }), link("2", "Port 2", "up")])).toBe("Workroom 1");
+    expect(cableName([link("1", "Port 1", "up", { name: "core uplink" }), link("2", "Port 2", "up")])).toBe("core uplink");
     expect(cableName([link("1", "Port 1", "up"), link("2", "Port 2", "up")])).toBe("");
   });
 });
