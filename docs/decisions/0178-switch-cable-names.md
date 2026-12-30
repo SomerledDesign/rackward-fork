@@ -23,7 +23,12 @@ Kevin wants to name some cables between switches, for example the one on
   comes back, its name comes back.
 - Each member of a LAG is its own cable and can have its own name. The map
   draws the LAG as one line and shows the unique names of its members.
-- Only a cable whose both ends are switches can be named.
+- A cable can be named when each end is a switch: managed, unmanaged, or
+  added by hand, in any combination. An inferred unmanaged switch counts
+  once it is a device with a stable identity. A cable to any other kind of
+  device cannot be named.
+- An end with no recorded port is keyed by the device and an empty port.
+  That key stays the same across rescans while the port is still unknown.
 - On the map, a named cable shows a small pill on the line. The pill slides
   along that cable so it does not cover the speed, the port labels, another
   name, or a device card. Unnamed cables look as they do today. The name is

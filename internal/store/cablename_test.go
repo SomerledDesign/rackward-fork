@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Bestbow35/rackward/internal/config"
+	"github.com/Bestbow35/rackward/internal/model"
 )
 
 func TestCableNameSurvivesAndConfigDoesNotOverwrite(t *testing.T) {
@@ -136,6 +137,91 @@ func TestEarlierForkSchemaNumberIsReleased(t *testing.T) {
 	}
 	if CableNameOf(names, CableEnd{"dev_sw1", "Port 3"}, CableEnd{"dev_sw2", "Port 1"}) != "Workroom 1" {
 		t.Fatal("releasing the fork schema number lost the name")
+	}
+}
+
+func TestCableNamesOnAnySwitchEnds(t *testing.T) {
+	s := open(t)
+	ctx := context.Background()
+	managed, err := s.AddManualDevice(ctx, ManualDevice{Name: "Dumbledore", Kind: model.KindSwitch, Ports: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bench, err := s.AddManualDevice(ctx, ManualDevice{Name: "Electronics bench 8-port", Kind: model.KindUnmanaged, Ports: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+	nas, err := s.AddManualDevice(ctx, ManualDevice{Name: "NAS array 5-port", Kind: model.KindUnmanaged, Ports: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hiro, err := s.AddManualDevice(ctx, ManualDevice{Name: "Hiro", Kind: model.KindUnmanaged})
+	if err != nil {
+		t.Fatal(err)
+	}
+	server, err := s.AddManualDevice(ctx, ManualDevice{Name: "box", Kind: model.KindServer, Ports: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AddManualLink(ctx, ManualLinkEnd{managed, "Port3"}, ManualLinkEnd{bench, "Port1"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AddManualLink(ctx, ManualLinkEnd{bench, "Port3"}, ManualLinkEnd{nas, "Port1"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AddManualLink(ctx, ManualLinkEnd{managed, "Port5"}, ManualLinkEnd{hiro, ""}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AddManualLink(ctx, ManualLinkEnd{managed, "Port6"}, ManualLinkEnd{server, "Port1"}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := s.ApplyCableSeeds(ctx, []config.Cable{
+		{Device: "Dumbledore", Port: "Port3", Name: "Bench uplink"},
+		{Device: "Electronics bench 8-port", Port: "Port3", Name: "NAS uplink"},
+		{Device: "Dumbledore", Port: "Port5", Name: "Hiro"},
+		{Device: "Dumbledore", Port: "Port6", Name: "not a switch"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	names, err := s.CableNames(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if CableNameOf(names, CableEnd{managed, "Port3"}, CableEnd{bench, "Port1"}) != "Bench uplink" {
+		t.Fatal("managed to unmanaged was not named")
+	}
+	if CableNameOf(names, CableEnd{bench, "Port3"}, CableEnd{nas, "Port1"}) != "NAS uplink" {
+		t.Fatal("unmanaged to unmanaged was not named")
+	}
+	if CableNameOf(names, CableEnd{managed, "Port5"}, CableEnd{hiro, ""}) != "Hiro" {
+		t.Fatal("a cable with no far port was not named")
+	}
+	if CableNameOf(names, CableEnd{managed, "Port6"}, CableEnd{server, "Port1"}) != "" {
+		t.Fatal("a cable to a non-switch was named")
+	}
+
+	// A rescan keeps the same ends, including the missing far port.
+	st, err := s.LoadState(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SaveCycle(ctx, st, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	names, err = s.CableNames(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if CableNameOf(names, CableEnd{managed, "Port5"}, CableEnd{hiro, ""}) != "Hiro" {
+		t.Fatal("the name was lost after a rescan")
+	}
+	if err := s.ApplyCableSeeds(ctx, []config.Cable{{Device: "Hiro", Name: "Hiro"}}); err != nil {
+		t.Fatal(err)
+	}
+	names, _ = s.CableNames(ctx)
+	if CableNameOf(names, CableEnd{managed, "Port5"}, CableEnd{hiro, ""}) != "Hiro" {
+		t.Fatal("seeding by the end with no port failed")
 	}
 }
 
