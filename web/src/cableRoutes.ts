@@ -35,6 +35,7 @@ export interface Cable {
   aLabel: string;
   bLabel: string;
   midLabel: string; // what's written on the middle, if anything
+  nameLabel?: string; // the user's name for a cable between switches
   aSaid?: boolean; // the device at the other end already shows this label
   bSaid?: boolean;
   apart?: boolean; // on a way of its own, not one shared with others that go in beside it (it is down)
@@ -67,6 +68,8 @@ export interface Route {
   pa?: InFront; // each end's last stretch, over the device and into its socket
   pb?: InFront;
   bundle?: BundleRoute; // the one it runs in: the same object for all of its cables
+  ln?: Point; // where the name pill sits, on this cable
+  tightName?: boolean; // no clear spot: shown only when the cable is lit
 }
 
 type Side = "top" | "bottom" | "left" | "right";
@@ -78,6 +81,7 @@ const CORNER = 8; // spread cables keep off the rounded corners
 const LABEL_IN = 38; // how far along the cable a label starts
 const LABEL_H = 17;
 const labelW = (text: string) => text.length * 6.1 + 14; // 10px monospace and padding
+const nameW = (text: string) => Math.min(152, text.length * 6.5 + 18); // the name pill, UI font
 
 const SUMMARY_H = 96; // a card without details
 
@@ -334,11 +338,45 @@ export function routeCables(boxes: Map<string, Box>, cables: Cable[], square = t
     for (const id of b.ids) inBundle.set(id, r);
   }
 
+  // Name pills last: they slide along their own cable, clear of every other label.
+  const names = new Map<string, { at: Point; tight: boolean }>();
+  for (const c of drawn) {
+    if (!c.nameLabel) continue;
+    const ps = lines.get(c.id)!;
+    const long = lengthOf(ps);
+    const w = nameW(c.nameLabel);
+    const mid = mids.get(c.id)!.at;
+    const midBox = c.midLabel ? rect(mid, labelW(c.midLabel), LABEL_H) : undefined;
+    const clear = (at: Point) => {
+      const r = rect(at, w, LABEL_H);
+      return !(onAnother(c.id, r) || taken.some((o) => covers(r, o)) || devices.some((o) => covers(r, o)) || (midBox && covers(r, midBox)));
+    };
+    let found: Point | undefined;
+    for (let d = 0; d <= Math.min(LABEL_FAR, long / 2); d += 6) {
+      for (const sign of d === 0 ? [0] : [1, -1]) {
+        const alongD = Math.max(LABEL_H, Math.min(long - LABEL_H, long / 2 + sign * d));
+        const at = along(ps, alongD);
+        if (clear(at)) {
+          found = at;
+          break;
+        }
+      }
+      if (found) break;
+    }
+    if (found) {
+      taken.push(rect(found, w, LABEL_H));
+      names.set(c.id, { at: found, tight: false });
+    } else {
+      names.set(c.id, { at: along(ps, Math.min(long / 2, Math.max(LABEL_IN, long / 3))), tight: true });
+    }
+  }
+
   return new Map(
     drawn.map((c) => {
       const ps = lines.get(c.id)!;
       const [a, b] = labels.get(c.id)! as [{ at: Point; tight: boolean }, { at: Point; tight: boolean }];
-      return [c.id, { path: rounded(ps), mid: mids.get(c.id)!.at, tightMid: mids.get(c.id)!.tight, miniMid: mids.get(c.id)!.mini, pa: plugged.get(c.id)?.a, pb: plugged.get(c.id)?.b, long: lengthOf(ps), la: a.at, lb: b.at, tightA: a.tight, tightB: b.tight, bundle: inBundle.get(c.id) }];
+      const named = names.get(c.id);
+      return [c.id, { path: rounded(ps), mid: mids.get(c.id)!.at, tightMid: mids.get(c.id)!.tight, miniMid: mids.get(c.id)!.mini, pa: plugged.get(c.id)?.a, pb: plugged.get(c.id)?.b, long: lengthOf(ps), la: a.at, lb: b.at, tightA: a.tight, tightB: b.tight, bundle: inBundle.get(c.id), ln: named?.at, tightName: named?.tight }];
     }),
   );
 }

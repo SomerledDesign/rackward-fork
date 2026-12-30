@@ -36,7 +36,7 @@ export function LinkEdgeView({ id, source, target, data, selected }: EdgeProps<L
   const t = useInternalNode(target);
   if (!s || !t || !data?.route) return null;
 
-  const { path, mid, long, la, lb, tightA, tightB, tightMid, miniMid, pa, pb } = data.route;
+  const { path, mid, long, la, lb, tightA, tightB, tightMid, miniMid, pa, pb, ln, tightName } = data.route;
 
   const fast = data.speedMbps >= 10000;
   const { color, base } = look(data);
@@ -96,6 +96,15 @@ export function LinkEdgeView({ id, source, target, data, selected }: EdgeProps<L
         )}
         {label(data.aLabel, la, tightA)}
         {label(data.bLabel, lb, tightB)}
+        {data.name && ln && !data.tip && !faint && (told || (!tightName && long > 70)) && (
+          <div
+            className="edge-cable-name pill"
+            title={data.name}
+            style={{ transform: `translate(-50%, -50%) translate(${ln.x}px, ${ln.y}px)` }}
+          >
+            {data.name.length > 22 && long < 180 ? `${data.name.slice(0, 20)}…` : data.name}
+          </div>
+        )}
         {!data.tip && !faint && onMiddle && (told || (!tightMid && (data.down || data.partial || long > 150))) && (
           <div
             className={`edge-mid ${told ? "show" : ""} ${data.down ? "down" : ""} ${fast ? "fast" : ""} ${miniMid && !told ? "mini" : ""}`}

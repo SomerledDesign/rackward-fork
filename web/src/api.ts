@@ -133,6 +133,7 @@ export interface TopoLink {
   first_seen: string;
   last_seen: string;
   no_data?: NoData;
+  name?: string; // the user's name for a cable between two switches
 }
 
 /** A device on Wi-Fi: the access point it's on, as the controller says (decision 0045). */
@@ -3734,6 +3735,7 @@ export const api = {
   editDevice: (id: string, d: ManualDeviceInput) => call<{ id: string }>("PUT", `/api/devices/${encodeURIComponent(id)}`, { manual: d }),
   /** "" takes back the name its source reports. */
   renameDevice: (id: string, name: string) => call<{ id: string }>("PUT", `/api/devices/${encodeURIComponent(id)}`, { name }),
+  nameCable: (id: string, name: string) => call<{ id: string; name: string }>("PUT", `/api/links/${encodeURIComponent(id)}/name`, { name }),
   removeDevice: (id: string) => call<void>("DELETE", `/api/devices/${encodeURIComponent(id)}`),
   clusterGraph: () => call<{ clusters: ClusterDTO[] }>("GET", "/api/cluster-graph"),
   addCable: (a: CableEnd, b: CableEnd, speedMbps?: number) =>

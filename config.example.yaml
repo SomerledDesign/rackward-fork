@@ -30,6 +30,16 @@ server:
 storage:
   path: "./data/rackward.db"
 
+# Optional names for cables between two switches. They show on the map.
+# Address a cable by one end, or by both. A name set on the map is kept.
+# cables:
+#   - device: sw-core-01
+#     port: Port 25
+#     name: Workroom 1
+#   - a: { device: sw-core-01, port: Port 17 }
+#     b: { device: sw-access-01, port: Port 16 }
+#     name: Lounge uplink
+
 log:
   level: info          # debug | info | warn | error
   format: text         # text | json

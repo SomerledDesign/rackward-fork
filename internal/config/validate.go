@@ -117,6 +117,25 @@ func (c *Config) validate() (warnings, problems []string) {
 	if c.Updates.Interval < 6*time.Hour {
 		v.bad("updates.interval", "must be at least 6h (lookups are daily by default), got %s", c.Updates.Interval)
 	}
+	for i, x := range c.Cables {
+		p := fmt.Sprintf("cables[%d]", i)
+		if strings.TrimSpace(x.Name) == "" {
+			v.bad(p+".name", "required")
+		} else if len([]rune(strings.TrimSpace(x.Name))) > 40 {
+			v.bad(p+".name", "at most 40 characters")
+		}
+		one := strings.TrimSpace(x.Device) != "" || strings.TrimSpace(x.Port) != ""
+		two := strings.TrimSpace(x.A.Device) != "" || strings.TrimSpace(x.B.Device) != ""
+		if one == two {
+			v.bad(p, "name a cable by one end (device + port) or by both ends (a and b)")
+		}
+		if one && (strings.TrimSpace(x.Device) == "" || strings.TrimSpace(x.Port) == "") {
+			v.bad(p, "device and port are both needed")
+		}
+		if two && (strings.TrimSpace(x.A.Device) == "" || strings.TrimSpace(x.A.Port) == "" || strings.TrimSpace(x.B.Device) == "" || strings.TrimSpace(x.B.Port) == "") {
+			v.bad(p, "a and b each need a device and a port")
+		}
+	}
 	return v.warnings, v.problems
 }
 

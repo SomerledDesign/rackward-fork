@@ -6,6 +6,10 @@ and uses the section as the release notes, and the app shows it under *What's ne
 (decision 0034). Work not released yet goes under *Unreleased*. The `VERSION` file is the number a build from
 source carries; set it to the new number with the release's section.
 
+## Unreleased
+
+- **Name a cable between two switches.** Click the cable on the map, type a name, and it shows as a small pill on the line. The pill slides along that cable so it stays clear of the speed, the port labels and other names. Unnamed cables look as they do today. The name stays after a scan or a restart, and discovery never changes it. If the cable moves to another port, the name stays with the old ports. You can also list names in `config.yaml` by switch and port.
+
 ## v1.26.0 — 2026-12-28
 
 - **View-only users.** A login for family, a wall tablet or a colleague: they see every page about the lab and can't change anything. Notes, logs, config backups, the recovery plan and
