@@ -15,6 +15,20 @@ import (
 // MaxCableName is the longest name a cable between two switches may have.
 const MaxCableName = 40
 
+// cableNameTable is created at startup, outside the numbered migrations, so a
+// fork build never takes a schema number an official release will use
+// (decision 0178). CREATE TABLE IF NOT EXISTS is safe to run on every start.
+const cableNameTable = `
+CREATE TABLE IF NOT EXISTS cable_name (
+    a_device TEXT NOT NULL,
+    a_port   TEXT NOT NULL DEFAULT '',
+    b_device TEXT NOT NULL,
+    b_port   TEXT NOT NULL DEFAULT '',
+    name     TEXT NOT NULL DEFAULT '' CHECK (length(name) <= 40),
+    held     INTEGER NOT NULL DEFAULT 0 CHECK (held IN (0, 1)),
+    PRIMARY KEY (a_device, a_port, b_device, b_port)
+)`
+
 // CableEnd is one end of a named cable: a device and its port.
 type CableEnd struct {
 	Device string
@@ -33,6 +47,79 @@ func CableNameKey(a, b CableEnd) (CableEnd, CableEnd) {
 func cableKey(a, b CableEnd) string {
 	a, b = CableNameKey(a, b)
 	return a.Device + "|" + a.Port + "|" + b.Device + "|" + b.Port
+}
+
+// ensureCableNames creates the cable-name table if it is missing. Official
+// releases ignore the extra table; the schema version stays what goose recorded.
+func (s *Store) ensureCableNames(ctx context.Context) error {
+	if _, err := s.db.ExecContext(ctx, cableNameTable); err != nil {
+		return fmt.Errorf("store: cable names: %w", err)
+	}
+	return nil
+}
+
+// releaseForkCableSchema undoes schema numbers an earlier build of this fork
+// recorded for cable names (83 on a v1.26.0 backport, 85 on v1.29.0). Those
+// numbers belong to official migrations. The cable_name table and its rows stay.
+func (s *Store) releaseForkCableSchema(ctx context.Context) error {
+	var tables int
+	if err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'cable_name'`).Scan(&tables); err != nil {
+		return fmt.Errorf("store: cable names: %w", err)
+	}
+	if tables == 0 {
+		return nil
+	}
+	var ver sql.NullInt64
+	err := s.db.QueryRowContext(ctx, `SELECT max(version_id) FROM goose_db_version WHERE is_applied`).Scan(&ver)
+	if err != nil {
+		if strings.Contains(err.Error(), "no such table") {
+			return nil
+		}
+		return fmt.Errorf("store: cable names: %w", err)
+	}
+	from := ver.Int64
+	inner, err := s.hasColumn(ctx, "service_hint", "inner_port")
+	if err != nil {
+		return err
+	}
+	// A newer official database is left alone: only a schema number this fork
+	// itself recorded for cable names is released.
+	var newer int
+	if err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'zz_newer'`).Scan(&newer); err != nil {
+		return fmt.Errorf("store: cable names: %w", err)
+	}
+	if newer > 0 {
+		return nil
+	}
+	// An earlier v1.26.0 backport recorded cable names as 83, without official 00083.
+	if from == 83 && !inner {
+		if _, err := s.db.ExecContext(ctx, `DELETE FROM goose_db_version WHERE version_id = 83`); err != nil {
+			return fmt.Errorf("store: cable names: %w", err)
+		}
+		return nil
+	}
+	// An earlier v1.29.0 build recorded cable names as 85, after official 83 and 84.
+	if from == 85 && LatestSchema() == 84 && inner {
+		acked, err := s.hasColumn(ctx, "incident", "acked_at")
+		if err != nil {
+			return err
+		}
+		if acked {
+			if _, err := s.db.ExecContext(ctx, `DELETE FROM goose_db_version WHERE version_id = 85`); err != nil {
+				return fmt.Errorf("store: cable names: %w", err)
+			}
+		}
+	}
+	return nil
+}
+
+func (s *Store) hasColumn(ctx context.Context, table, column string) (bool, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM pragma_table_info('`+table+`') WHERE name = ?`, column).Scan(&n)
+	if err != nil {
+		return false, fmt.Errorf("store: cable names: %w", err)
+	}
+	return n > 0, nil
 }
 
 // CableNames returns every stored name, keyed by cableKey. Empty names

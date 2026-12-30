@@ -106,6 +106,10 @@ func Open(ctx context.Context, path string, log *slog.Logger) (*Store, error) {
 		_ = db.Close()
 		return nil, err
 	}
+	if err := s.ensureCableNames(ctx); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
 	return s, nil
 }
 
@@ -318,6 +322,12 @@ func (s *Store) migrate(ctx context.Context, path string, log *slog.Logger) (str
 	p, err := goose.NewProvider(goose.DialectSQLite3, s.db, fsys, goose.WithGoMigrations(extraMigrations...))
 	if err != nil {
 		return "", fmt.Errorf("store: migrations: %w", err)
+	}
+	if _, err := p.GetDBVersion(ctx); err != nil {
+		return "", fmt.Errorf("store: migration version: %w", err)
+	}
+	if err := s.releaseForkCableSchema(ctx); err != nil {
+		return "", err
 	}
 	from, err := p.GetDBVersion(ctx)
 	if err != nil {

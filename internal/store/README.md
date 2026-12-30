@@ -17,6 +17,7 @@ Migrations: `migrations/*.sql`, embedded, applied by goose on startup
 - `device.image` / `image_digest` (migration 00022, M14): a container's image and registry digest. Not lockable;
   always the latest discovered value. Kept for the update tracker (M19).
 - IDs: devices/links use stable TEXT IDs from `internal/diff`; interface = `<device>/<name>`.
+- `cable_name` (created at startup, decision 0178): the user's name for a cable between two switches, keyed by the two ends. Discovery never writes it. It is not a numbered migration, so the schema version stays the official one.
 - `layout(device_id, x, y, anchor_id)`: map positions (M3); `anchor_id` (migration `00039`, decision 0054) is the access point a pinned
   Wi-Fi device was on when it was put there. `ClearLayout` forgets positions (`PUT /api/layout` `clear`). Written only via `SaveLayout` (from `PUT /api/layout`),
   never by discovery. Unknown device IDs are skipped, not errors. Rows cascade when a device is deleted.
