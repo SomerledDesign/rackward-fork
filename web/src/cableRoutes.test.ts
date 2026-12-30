@@ -134,7 +134,7 @@ describe("routeCables", () => {
     expect(r.ln).toBeDefined();
     expect(r.tightName).toBe(false);
     const name = { x: r.ln!.x, y: r.ln!.y };
-    const half = { x: ("Workroom 1".length * 6.5 + 18) / 2, y: 8.5 };
+    const half = { x: ("Workroom 1".length * 7.2 + 20) / 2, y: 10 };
     const hit = (p: { x: number; y: number }, w: number) => Math.abs(p.x - name.x) < half.x + w / 2 && Math.abs(p.y - name.y) < 17;
     expect(hit(r.mid, "10G".length * 6.1 + 14)).toBe(false);
     expect(hit(r.la, "Port 25".length * 6.1 + 14)).toBe(false);
@@ -161,10 +161,23 @@ describe("routeCables", () => {
     if (!p.tightName && !q.tightName) expect(Math.abs(p.ln!.x - q.ln!.x) > 50 || Math.abs(p.ln!.y - q.ln!.y) >= 17).toBe(true);
   });
 
-  it("marks a short named cable tight when the pill cannot sit clear", () => {
+  it("keeps a short named cable's pill on that cable, clear of the speed label", () => {
     const boxes = new Map([["a", card(0, 0)], ["b", card(250, 0)]]);
     const r = routeCables(boxes, [cable("1", "a", "b", { ...alone, aLabel: "Port 1", bLabel: "Port 2", midLabel: "10G", nameLabel: "Workroom 1" })]).get("1")!;
     expect(r.ln).toBeDefined();
+    const name = r.ln!;
+    const half = { x: ("Workroom 1".length * 7.2 + 20) / 2, y: 10 };
+    const hit = (p: { x: number; y: number }, w: number) => Math.abs(p.x - name.x) < half.x + w / 2 && Math.abs(p.y - name.y) < 18;
+    expect(hit(r.mid, "10G".length * 6.1 + 14)).toBe(false);
+    const ps = points(r.path);
+    const near = ps.slice(1).some((q, i) => {
+      const p = ps[i]!;
+      for (let k = 0; k <= 1; k += 0.02) {
+        if (Math.hypot(p[0] + (q[0] - p[0]) * k - name.x, p[1] + (q[1] - p[1]) * k - name.y) < 28) return true;
+      }
+      return false;
+    });
+    expect(near).toBe(true);
   });
 
   it("marks a cable that is down where the word doesn't fit, still on that cable alone", () => {
