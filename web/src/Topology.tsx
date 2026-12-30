@@ -255,6 +255,12 @@ function fitMap(inst: ReactFlowInstance<DeviceNode, MapEdge>, duration: number):
   return inst.setViewport({ x: left + (w - (r - l) * zoom) / 2 - l * zoom, y: top + (h - (b - t) * zoom) / 2 - t * zoom, zoom }, { duration });
 }
 
+/** pill (default), text or port: only for comparing looks; the map uses a pill. */
+function cableNameStyle(): "pill" | "text" | "port" {
+  const s = new URLSearchParams(window.location.search).get("cableNameStyle");
+  return s === "text" || s === "port" ? s : "pill";
+}
+
 /** Below this zoom the cards say only what can be read there: a large name, the state and one fact (decision 0112). */
 const FAR = 0.72;
 const TINY = 0.55; // and below this one the numbers on a front aren't drawn
@@ -1152,7 +1158,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
       const cable = e as LinkEdge;
       const tones = view ? cable.data!.links.map((l) => view.links.get(l.id)) : [];
       const tone = tones.find((x) => x === "bad") ?? tones.find((x) => x === "warn") ?? tones.find(Boolean);
-      return { ...cable, className, data: { ...cable.data!, ...at, crowded, tip: e.id === (hovered ?? peek?.tip) && e.id !== picked, tone, faint: !found || (view ? !tone : !!trace && !lit), route: routes.get(e.id) } };
+      return { ...cable, className, data: { ...cable.data!, ...at, crowded, tip: e.id === (hovered ?? peek?.tip) && e.id !== picked, tone, faint: !found || (view ? !tone : !!trace && !lit), route: routes.get(e.id), nameStyle: cableNameStyle() } };
     });
     // One that is drawn as before stays the same object, so React Flow leaves it alone.
     const alike = (a: unknown, b: unknown) => a === b || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]));
@@ -2529,6 +2535,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
                   ipam={ipam}
                   onOpen={(id) => (setPicked(null), setSelected(id))}
                   onRemoved={() => (setPicked(null), reload())}
+                  onNamed={() => reload()}
                   onClose={() => setPicked(null)}
                 />
               </ViewportPortal>

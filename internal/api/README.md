@@ -12,6 +12,7 @@ Stdlib `net/http` with Go 1.22+ patterns. JSON errors: `{"error": "..."}`. Serve
   (`PUT /api/services/{id}` → `store.EditCheck`). Discovery data is written only by the scheduler.
 - Endpoints: `GET /api/topology | /api/devices | /api/devices/{id} | /api/events | /api/collectors |
   /api/stream`, `PUT /api/layout`, `POST /api/scan`; `GET /api/session`, `POST /api/login | /api/logout`.
+  `PUT /api/links/{id}/name` `{"name": "…"}` names a cable between two switches (`""` clears it; decision 0178).
   M4 (`ports.go`, decision 0010): `GET /api/devices/{id}/ports` (faceplate + every interface with its links;
   bond members also list the bond's links), `GET /api/devices/{id}/faceplate.yaml` (export),
   `PUT /api/devices/{id}` (`{"faceplate": {model, layout} | null}` only), `GET /api/faceplates`,

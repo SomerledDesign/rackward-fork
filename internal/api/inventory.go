@@ -107,6 +107,7 @@ type LinkDTO struct {
 	FirstSeen  time.Time        `json:"first_seen"`
 	LastSeen   time.Time        `json:"last_seen"`
 	NoData     *NoData          `json:"no_data,omitempty"`
+	Name       string           `json:"name,omitempty"` // the user's name for a cable between two switches
 }
 
 // Topology is GET /api/topology.
@@ -544,6 +545,15 @@ func (s *server) buildTopology(ctx context.Context, ix *index, allWiFi bool) (To
 	if err != nil {
 		return Topology{}, err
 	}
+	var names map[string]string
+	if cn, ok := s.data.(interface {
+		CableNames(context.Context) (map[string]string, error)
+	}); ok {
+		names, err = cn.CableNames(ctx)
+		if err != nil {
+			return Topology{}, err
+		}
+	}
 	out := Topology{Nodes: []Node{}, Links: []LinkDTO{}, WiFiGroups: wifiGroupDTOs(groups)}
 	shown := map[string]bool{}
 	badges := healthBadges(ix.st)
@@ -592,7 +602,11 @@ func (s *server) buildTopology(ctx context.Context, ix *index, allWiFi bool) (To
 	for i := range ix.st.Links {
 		l := &ix.st.Links[i]
 		if shown[l.A.DeviceID] && shown[l.B.DeviceID] {
-			out.Links = append(out.Links, ix.link(l))
+			dto := ix.link(l)
+			if names != nil {
+				dto.Name = store.CableNameOf(names, store.CableEnd{Device: l.A.DeviceID, Port: l.A.Interface}, store.CableEnd{Device: l.B.DeviceID, Port: l.B.Interface})
+			}
+			out.Links = append(out.Links, dto)
 		}
 	}
 	out.Wireless = ix.wireless(func(ap, d string) bool { return shown[ap] && shown[d] })

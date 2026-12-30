@@ -47,6 +47,17 @@ alerts:
     demo-log: "logger://"
   group_wait: 15s
   recovery_wait: 1m
+# Made-up names for a few cables between the demo switches.
+cables:
+  - device: sw-core-01
+    port: Port 25
+    name: Workroom 1
+  - device: sw-core-01
+    port: Port 17
+    name: Lounge uplink
+  - a: { device: sw-core-01, port: "Port 13" }
+    b: { device: sw-desk-01, port: "Port 1" }
+    name: Desk uplink
 `
 
 // Config is the demo configuration with its database under dir. No file or

@@ -2818,6 +2818,49 @@ a.linklike:hover {
 .hide-ports .edge-port:not(.show) {
   display: none;
 }
+.edge-cable-name {
+  position: absolute;
+  pointer-events: none;
+  max-width: 9.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 10.5px/1.2 var(--font);
+  color: var(--ink);
+  z-index: 1000;
+}
+.edge-cable-name.pill,
+.edge-cable-name.port {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong, var(--line));
+  box-shadow: var(--shadow-sm);
+}
+.edge-cable-name.text {
+  padding: 0 2px;
+  color: var(--muted);
+  text-shadow: 0 0 4px var(--panel), 0 0 2px var(--panel);
+}
+.far .edge-cable-name {
+  display: none;
+}
+.cc-names {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.cc-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.cc-name input {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
 .edge-mid {
   font-family: var(--font);
   font-weight: 700;

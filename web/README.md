@@ -20,7 +20,8 @@ Built to `web/dist/` (`make web` = `npm ci && npm run build`) and embedded into 
 - `src/edges.ts` + `LinkEdgeView.tsx`: bond members are drawn as one edge. Color and width by speed (the rack's
   speed bands), line by evidence (solid LLDP / dashed inferred / dotted manual), red dashed when down; a
   selected device's links and its way to the router glow and carry a moving dash. A port label shows only when the port is
-  known and there's room.
+  known and there's room. A cable between two switches can have a name (decision 0178): a small pill on the line;
+  unnamed cables look as before. The clicked cable's card is where the name is added, changed or cleared.
 - `src/SidePanel.tsx`: the device's header and status, actions, its live front panel (`src/PortPanel.tsx`: the
   faceplate with the rack view's jacks, plugs in speed colors, click a port for its details), facts,
   connections (port → device and port, speed, evidence), guests, recent changes.

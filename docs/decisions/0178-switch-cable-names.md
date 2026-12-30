@@ -1,0 +1,38 @@
+# 0178 — Names for cables between switches
+
+Status: accepted
+Date: 2026-12-30
+
+## Context
+
+The map already draws every cable and labels its ports when there is room.
+Rack patch cables have their own `label`, and printable cable labels use a
+short tag. Neither names a discovered or hand-added link on the map.
+Kevin wants to name some cables between switches, for example the one on
+`Dumbledore` port 3, and see that name on the map.
+
+## Decision
+
+- A name belongs to the user and is stored only in Rackward (`cable_name`).
+  Discovery never writes or clears it. Nothing is written to a switch.
+- The key is the two ends (device + port), order-independent, so either end
+  can name the cable and a rescan or a cable rediscovered on the same ports
+  keeps the name.
+- If a cable moves to another port, the name stays with the original ports.
+  The moved cable is unnamed until someone names it. If the original cable
+  comes back, its name comes back.
+- Each member of a LAG is its own cable and can have its own name. The map
+  draws the LAG as one line and shows the unique names of its members.
+- Only a cable whose both ends are switches can be named.
+- On the map, a named cable shows a small pill above the line. Unnamed
+  cables look as they do today. The name is edited on the clicked cable's
+  card.
+- `config.yaml` may list names, addressed by device name and port (one end
+  or both). A name set or cleared in the app is never overwritten from
+  config.
+
+## Consequences
+
+- Migration 00085 adds `cable_name`. A v1.26.0 database upgrades with its
+  data; the new table starts empty.
+- Rack cable labels and printable labels are unchanged.

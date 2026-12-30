@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TopoLink } from "./api";
-import { buildEdges, midText } from "./edges";
+import { buildEdges, cableName, midText } from "./edges";
 
 const link = (id: string, port: string, status: "up" | "down", x: Partial<TopoLink> = {}) =>
   ({ id, a: { device_id: "sw", interface: port, label: port, bond: "bond0" }, b: { device_id: "nas", interface: "", label: "" }, status, source: "lacp", speed_mbps: 10000, ...x }) as TopoLink;
@@ -17,5 +17,9 @@ describe("a bond", () => {
     const no_data = { since: "2026-12-01T14:05:00Z", source: "unifi" };
     expect(buildEdges([link("1", "Port 1", "up", { no_data }), link("2", "Port 2", "up", { no_data })])[0]!.data!.noData).toEqual(no_data);
     expect(buildEdges([link("1", "Port 1", "up", { no_data }), link("2", "Port 2", "up")])[0]!.data!.noData).toBeUndefined();
+  });
+  it("shows the names of its named members", () => {
+    expect(cableName([link("1", "Port 1", "up", { name: "Workroom 1" }), link("2", "Port 2", "up")])).toBe("Workroom 1");
+    expect(cableName([link("1", "Port 1", "up"), link("2", "Port 2", "up")])).toBe("");
   });
 });
