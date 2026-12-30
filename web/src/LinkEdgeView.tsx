@@ -100,7 +100,7 @@ export function LinkEdgeView({ id, source, target, data, selected }: EdgeProps<L
         )}
         {label(data.aLabel, la, tightA)}
         {label(data.bLabel, lb, tightB)}
-        {data.name && ln && !data.tip && !faint && (told || (!tightName && long > 70)) && (
+        {data.name && ln && !data.tip && !faint && (told || !tightName || long > 40) && (
           <div
             className="edge-cable-name pill"
             title={data.name}
