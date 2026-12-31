@@ -117,7 +117,8 @@ func TestEarlierForkSchemaNumberIsReleased(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(`INSERT INTO goose_db_version (version_id, is_applied) VALUES (85, 1)`); err != nil {
+	// An earlier v1.29.0 cable-names build recorded 85 for cable_name, before guest_disk_na used that number.
+	if _, err := db.Exec(`DROP TABLE guest_disk_na; DELETE FROM goose_db_version WHERE version_id = 85; INSERT INTO goose_db_version (version_id, is_applied) VALUES (85, 1)`); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.Close(); err != nil {
@@ -130,6 +131,10 @@ func TestEarlierForkSchemaNumberIsReleased(t *testing.T) {
 	defer func() { _ = s.Close() }()
 	if s.SchemaVersion() != LatestSchema() {
 		t.Fatalf("schema %d, want %d", s.SchemaVersion(), LatestSchema())
+	}
+	var disks int
+	if err := s.DB().QueryRow(`SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'guest_disk_na'`).Scan(&disks); err != nil || disks != 1 {
+		t.Fatalf("guest_disk_na after releasing fork schema 85: %d %v", disks, err)
 	}
 	names, err := s.CableNames(ctx)
 	if err != nil {

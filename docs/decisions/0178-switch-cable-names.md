@@ -41,7 +41,10 @@ cable on `sw-core-01` port 3, shown on the map.
 
 - `cable_name` is created at startup with `CREATE TABLE IF NOT EXISTS`. It
   does not use a numbered migration and does not raise the schema version,
-  so an official release can still apply its own 00083, 00084 and later.
-  A v1.26.0 database stays at schema 82; a v1.29.0 database stays at 84.
-  Official binaries ignore the extra table.
+  so official migrations 00083, 00084, 00085 and later still apply.
+  A v1.26.0 database with cable names stays at schema 82 until those
+  migrations run; a v1.29.0 database with cable names stays at 84 until 85.
+  Official binaries ignore the extra table. An earlier fork build that
+  recorded cable names as 83 or 85 has that number released, and the table
+  and its rows stay.
 - Rack cable labels and printable labels are unchanged.

@@ -99,12 +99,17 @@ func (s *Store) releaseForkCableSchema(ctx context.Context) error {
 		return nil
 	}
 	// An earlier v1.29.0 build recorded cable names as 85, after official 83 and 84.
-	if from == 85 && LatestSchema() == 84 && inner {
+	// Current 85 is guest_disk_na: release the fork number only when that table is missing.
+	if from == 85 && inner {
+		var disks int
+		if err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'guest_disk_na'`).Scan(&disks); err != nil {
+			return fmt.Errorf("store: cable names: %w", err)
+		}
 		acked, err := s.hasColumn(ctx, "incident", "acked_at")
 		if err != nil {
 			return err
 		}
-		if acked {
+		if disks == 0 && acked {
 			if _, err := s.db.ExecContext(ctx, `DELETE FROM goose_db_version WHERE version_id = 85`); err != nil {
 				return fmt.Errorf("store: cable names: %w", err)
 			}
