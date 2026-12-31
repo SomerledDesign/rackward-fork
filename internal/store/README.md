@@ -60,6 +60,7 @@ Migrations: `migrations/*.sql`, embedded, applied by goose on startup
   items as of their last read (`since` = status changed, `read_at` = last fresh read; reasons and facts
   in `detail`). Written by `SaveCycle` from `State.Health` (upsert by device+kind+name, rows no longer
   in the state removed); read back by `LoadState`.
+- `guest_fine_off` (migration `00072`, decision 0141) and `guest_disk_na` (migration `00085`, decision 0177): guests that may be off, and guests whose disk usage is not applicable. Written only by the API (`SetFineOff`, `SetDiskNA`); loaded as `State.FineOff` and `State.DiskNA`. Turning disk usage not applicable on also drops stored filesystem items of those guests.
 - `storage_day` (`storageday.go`, migration `00065`, decision 0133): how full each pool, storage and filesystem was per day. `SaveCycle`
   writes the last reading of the day and fills days a source remembers itself; `StorageDays` reads them back, `PruneChecks` prunes them.
 - `source`, `alert_target` (migration `00009`, decision 0015): sources and alert targets added in the UI.

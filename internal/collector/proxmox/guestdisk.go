@@ -70,7 +70,9 @@ var fsSkipped = map[string]bool{"squashfs": true, "iso9660": true, "udf": true, 
 
 // parseGuestDisks adds a running guest's filesystems as health items of the
 // guest. Nothing is said of a stopped guest: what was read before stays. A VM
-// that can't be seen into gets one item of unknown status saying why.
+// that can't be seen into gets one item of unknown status saying why. A guest
+// whose disk usage the user said is not applicable still gets what was read;
+// the cycle drops those items (decision 0177).
 func parseGuestDisks(snap *collector.Snapshot, key string, r wireResource, cfg guestConfig, raw collector.Raw, stores map[string]wireStorage) error {
 	if r.Status != "running" {
 		return nil

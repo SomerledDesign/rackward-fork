@@ -2494,6 +2494,8 @@ repeat about the same thing. It's dropped if it clears in the meantime.
 **A VM or container that may be off?** Turn on *Fine when it's off* on its page, or for all of them with the button in the alert. It then doesn't alert for
 being off, and neither does anything in it; its checks rest until it runs again (decision 0141).
 
+**A VM whose disk usage can't be read?** Turn on *Disk usage not applicable* on its page. Rackward then records no filesystem health item for that guest, so Health no longer shows *unknown* for it. Use this for a guest that can't run the QEMU guest agent, such as a DOS VM. Default off. Everything else about the guest is unchanged (decision 0177).
+
 **History:** the Alerts page (or `rackward alerts list`) shows every incident, the alerts folded
 into it, and each message with its delivery state. A message that can't be delivered is tried again, first after a minute and
 then less often, up to every half hour: as long as the problem lasts, and for a day for an "it's back" message. That also holds
@@ -2765,7 +2767,9 @@ the map (`2 degraded`, `1 warning`, `health ok`).
 
 **Disk space inside guests (decision 0091).** Every running Proxmox container's root disk, and every filesystem of a VM
 whose QEMU guest agent answers (`/nodes/<node>/qemu/<vmid>/agent/get-fsinfo`; the permission is the one for guest IPs,
-§2), graded like a storage. A VM without the agent shows as *unknown* with the steps to install it. On a warning, *How to
+§2), graded like a storage. A VM without the agent shows as *unknown* with the steps to install it. A guest that can't
+run the agent can be marked *Disk usage not applicable* on its page: then no filesystem item is recorded for it
+(decision 0177). On a warning, *How to
 fix this* shows the commands for that guest, here and in the alert; Rackward doesn't run them. **Disk space** at the top of
 Health lists everything with a fill level, what will be full soon first and then the fullest, with these steps from 70% on (decision 0097). Extra container volumes (`mp0`…) aren't watched.
 

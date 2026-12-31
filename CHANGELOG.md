@@ -6,6 +6,10 @@ and uses the section as the release notes, and the app shows it under *What's ne
 (decision 0034). Work not released yet goes under *Unreleased*. The `VERSION` file is the number a build from
 source carries; set it to the new number with the release's section.
 
+## Unreleased
+
+- **Disk usage not applicable.** A VM that can't run the QEMU guest agent, such as a DOS VM, no longer shows as *unknown* on Health: turn on *Disk usage not applicable* on its page. Rackward then records no disk-usage item for that guest. Default off. Database schema 85.
+
 ## v1.29.0 — 2026-12-28
 
 - **Cisco,** a new choice on the Sources page: Catalyst, Nexus and the small business switches (SG, CBS, C1200, C1300) with every port, its VLANs, PoE and port channels, which device is on which port in every

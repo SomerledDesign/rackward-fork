@@ -109,6 +109,7 @@ func (d *differ) health(next *State) {
 		next.Health = append(next.Health, p)
 	}
 	next.Health = seenAfterAll(next.Health)
+	next.Health = diskNotApplicable(next.Health, d.prev.DiskNA)
 	slices.SortStableFunc(next.Health, func(a, b HealthItem) int {
 		if c := strings.Compare(a.DeviceID, b.DeviceID); c != 0 {
 			return c
@@ -140,6 +141,17 @@ func (d *differ) better(p *HealthItem, h *model.Health) bool {
 		}
 	}
 	return len(d.o.Failed) > 0
+}
+
+// diskNotApplicable drops every filesystem item of a guest whose disk usage the user said is not applicable
+// (decision 0177). Nothing is recorded in its place: usage isn't known.
+func diskNotApplicable(items []HealthItem, na map[string]bool) []HealthItem {
+	if len(na) == 0 {
+		return items
+	}
+	return slices.DeleteFunc(items, func(h HealthItem) bool {
+		return h.Kind == model.HealthFilesystem && na[h.DeviceID]
+	})
 }
 
 // seenAfterAll drops "can't tell how full" (a VM without its guest agent) for

@@ -69,6 +69,7 @@ Rules in detail: package doc in `diff.go` and decision 0008.
   whose device left the inventory keeps only its MAC. No events.
 - Usage (`usage.go`, decision 0156): what machines use, carried like power, no events. `State.UsageByDevice()` is one answer per machine: its own figures first, for a
   container its host's. Health items that yield leave another source's stored item alone (`better`), and "can't tell how full" goes when another source can.
+  A guest whose disk usage is not applicable (`State.DiskNA`, decision 0177) gets no filesystem item at all.
 - Power (M21, `power.go`, decision 0036): readings carried per source (a failed source keeps its last; `Fresh` marks this
   cycle's for the rollups). A UPS's `ups` / `battery` health items raise `ups_on_battery` / `ups_on_mains` /
   `ups_low_battery` / `ups_battery_ok` instead of the generic health kinds (`upsEvent`).

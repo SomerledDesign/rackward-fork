@@ -155,6 +155,8 @@ type DeviceDTO struct {
 	NoData       *NoData          `json:"no_data,omitempty"`
 	// FineOff: a guest that may be off (decision 0141).
 	FineOff bool `json:"fine_off,omitempty"`
+	// DiskNA: a guest whose disk usage is not applicable (decision 0177).
+	DiskNA bool `json:"disk_na,omitempty"`
 	// Usage is what it uses now: processor, memory, since when it runs (decision 0156).
 	Usage *UsageDTO `json:"usage,omitempty"`
 }
@@ -350,6 +352,7 @@ func (ix *index) deviceDTO(d *diff.Device) DeviceDTO {
 		out.NoData = ix.noData(d.Sources, d.LastSeen)
 	}
 	out.FineOff = ix.st.FineOff[d.ID] && d.IsGuest()
+	out.DiskNA = ix.st.DiskNA[d.ID] && d.IsGuest()
 	if u, ok := ix.usage[d.ID]; ok && d.Present {
 		out.Usage = usageDTO(&u)
 	}
