@@ -103,6 +103,7 @@ Stdlib `net/http` with Go 1.22+ patterns. JSON errors: `{"error": "..."}`. Serve
   it still needs, rules that send it too), `PUT` `{"set": {id: {on, notify}}}` changes only the topics named; answers with the new list.
 - Fine as it is (decision 0141): `PUT /api/exposure/accepted` `{key, accepted, note}` (`exposure.go`; an accepted item that leads elsewhere or is graded worse
   counts again), `PUT /api/guests/fine-off` `{devices, fine}` (`fineoff.go`; devices then have `fine_off`).
+- Disk usage not applicable (decision 0177): `PUT /api/guests/disk-na` `{devices, na}` (`diskna.go`; devices then have `disk_na`). While it is on, no filesystem health item is recorded for those guests.
 - Manual (M8, `manual.go`, decision 0017): `POST /api/devices` (`{name, kind, vendor, model, mgmt_ip, ports}`),
   `PUT /api/devices/{id}` `{"manual": {…}}` (devices added by hand only; `name`, `faceplate` and `manual` are sent
   separately) or `{"name": "…"}` (any device; `""` takes the source's name back; devices then have `reported_name`, decision 0142), `DELETE /api/devices/{id}`, `POST /api/links` (`{a: {device_id, interface}, b: …}`, interface

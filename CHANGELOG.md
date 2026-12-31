@@ -8,6 +8,7 @@ source carries; set it to the new number with the release's section.
 
 ## Unreleased
 
+- **Disk usage not applicable.** A VM that can't run the QEMU guest agent, such as a DOS VM, no longer shows as *unknown* on Health: turn on *Disk usage not applicable* on its page. Rackward then records no disk-usage item for that guest. Default off. Database schema 85.
 - **Name a cable between two switches.** Click the cable on the map, type a name, and it shows as a small pill on the line. Either end may be a managed switch, an unmanaged switch, or one added by hand, and a missing port on one end is kept. The pill slides along that cable so it stays clear of the speed, the port labels and other names. Unnamed cables look as they do today. The name stays after a scan or a restart, and discovery never changes it. If the cable moves to another port, the name stays with the old ports. You can also list names in `config.yaml` by switch and port. The names live in their own table and do not change the database schema version.
 
 ## v1.29.0 — 2026-12-28
