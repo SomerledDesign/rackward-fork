@@ -373,6 +373,7 @@ func build(d Deps) (http.Handler, []string) {
 	api("POST /api/devices", s.addDevice)
 	api("DELETE /api/devices/{id}", s.deleteDevice)
 	api("PUT /api/guests/fine-off", s.putFineOff)
+	api("PUT /api/guests/disk-na", s.putDiskNA)
 	api("PUT /api/devices/{id}/wifi", s.putDeviceWiFi)
 	api("DELETE /api/devices/{id}/wifi", s.deleteDeviceWiFi)
 	api("POST /api/links", s.addLink)

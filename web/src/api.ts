@@ -204,6 +204,8 @@ export interface DeviceDTO {
   no_data?: NoData;
   /** A guest that may be off (decision 0141). */
   fine_off?: boolean;
+  /** A guest whose disk usage is not applicable (decision 0177). */
+  disk_na?: boolean;
   usage?: UsageDTO;
 }
 
@@ -3607,6 +3609,7 @@ export const api = {
   exposure: () => call<ExposureReport>("GET", "/api/exposure"),
   acceptExposure: (key: string, accepted: boolean, note = "") => call<void>("PUT", "/api/exposure/accepted", { key, accepted, note }),
   fineOff: (devices: string[], fine: boolean) => call<void>("PUT", "/api/guests/fine-off", { devices, fine }),
+  diskNA: (devices: string[], na: boolean) => call<void>("PUT", "/api/guests/disk-na", { devices, na }),
   backups: () => call<BackupsReport>("GET", "/api/backups"),
   power: () => call<PowerReport>("GET", "/api/power"),
   powerSettings: (b: { price_per_kwh?: number; currency?: string; rated?: Record<string, number | null> }) =>
