@@ -11,6 +11,7 @@ describe("statusOf", () => {
     expect(statusOf({ present: true, status: "unknown", no_data })).toBe("nodata");
     expect(statusOf({ present: true, status: "down", no_data })).toBe("down");
     expect(statusOf({ present: false, status: "up", no_data })).toBe("gone");
+    expect(statusOf({ present: true, status: "unknown", kind: "jack" })).toBe("up");
   });
   it("names the source that doesn't answer", () => {
     expect(noDataText({ no_data })).toMatch(/^no data since .+: unifi doesn't answer$/);

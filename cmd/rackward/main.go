@@ -342,6 +342,9 @@ func runServer(ctx context.Context, cfg *config.Config, lab *demo.Lab, log *slog
 	loops := &api.LoopStats{} // for /metrics (M28)
 	sched.Done = func(c *scheduler.Cycle) {
 		loops.CycleDone(c.Started, c.Took)
+		if err := st.ApplyCableSeeds(ctx, cfg.Cables); err != nil {
+			log.Warn("cable names from config", "err", err)
+		}
 		if lab != nil {
 			seedOnce.Do(func() {
 				seedDemoPower(ctx, st, log)

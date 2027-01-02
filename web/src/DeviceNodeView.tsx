@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import type { MapCard, TopoNode, WirelessLink } from "./api";
+import type { JackOutlet } from "./jackOutlets";
 import { CardGrip, CardLists } from "./CardLists";
 import { Icon } from "./Icons";
 import type { Front } from "./front";
@@ -36,6 +37,7 @@ export interface DeviceNodeData extends Record<string, unknown> {
   frontX?: number; // where that card starts, from the node's own left
   details?: CardDetails; // what's running on it, its pools and drives
   card?: MapCard; // its size and what is folded away, when not as usual
+  jackOutlets?: JackOutlet[]; // a wall jack's numbered outlets
 }
 
 export type DeviceNode = Node<DeviceNodeData, "device">;
@@ -48,6 +50,7 @@ export const kindLabel: Record<string, string> = {
   nas: "NAS",
   unmanaged: "Unmanaged switch",
   client: "Client",
+  jack: "Wall jack",
   other: "Device",
 };
 
@@ -223,6 +226,20 @@ export function DeviceNodeView({ data, selected }: NodeProps<DeviceNode>) {
         {/* Quiet when it's fine (decision 0112): a dot; anything else is said. */}
         {st === "up" || st === "nodata" ? <span className={`node-dot dot-${st}`} role="img" aria-label={statusText[st]} /> : <span className={`node-state s-${st}`}>{st === "unknown" ? "?" : st}</span>}
       </div>
+      {data.jackOutlets && data.jackOutlets.length > 0 && (
+        <div className="jack-outs" aria-label={`${data.jackOutlets.length} outlet${data.jackOutlets.length === 1 ? "" : "s"}`}>
+          {data.jackOutlets.map((o) => (
+            <span
+              key={o.n}
+              className={`jack-out ${o.used ? "used" : ""}`}
+              title={[`Outlet ${o.n}`, o.far, o.name].filter(Boolean).join(" · ") || `Outlet ${o.n}, free`}
+            >
+              <i>{o.n}</i>
+              {o.name && <small>{o.name}</small>}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="node-foot">
         {/* A device that's only on Wi-Fi has no cable count to show. */}
         {(!data.wifi || !!data.cables) && (

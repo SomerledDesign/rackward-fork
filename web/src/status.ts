@@ -5,8 +5,9 @@ import { sinceText } from "./time";
 export type NodeStatus = "up" | "down" | "unknown" | "nodata" | "gone";
 
 /** How a device is drawn. nodata: its source stopped answering, so what it said last may be wrong (decision 0115). */
-export function statusOf(d: Pick<TopoNode, "present" | "status" | "no_data">): NodeStatus {
+export function statusOf(d: Pick<TopoNode, "present" | "status" | "no_data"> & { kind?: string }): NodeStatus {
   if (!d.present) return "gone";
+  if (d.kind === "jack") return "up"; // passive: nothing to poll
   if (d.status === "down") return "down";
   return d.no_data ? "nodata" : d.status;
 }

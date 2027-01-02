@@ -576,7 +576,13 @@ func (s *Store) AddFloorItem(ctx context.Context, it FloorItem) (int64, error) {
 			return fmt.Errorf("store: add floor item: %w", err)
 		}
 		id, err = res.LastInsertId()
-		return err
+		if err != nil {
+			return err
+		}
+		if it.Kind == "jack" {
+			return syncJackLinks(ctx, tx)
+		}
+		return nil
 	})
 	return id, err
 }
@@ -622,7 +628,10 @@ func (s *Store) UpdateFloorItem(ctx context.Context, id int64, it FloorItem) err
 			return fmt.Errorf("store: update floor item: %w", err)
 		}
 		if kind == "jack" {
-			return syncJackExits(ctx, tx, it.FloorID)
+			if err := syncJackExits(ctx, tx, it.FloorID); err != nil {
+				return err
+			}
+			return syncJackLinks(ctx, tx)
 		}
 		return nil
 	})
@@ -631,14 +640,16 @@ func (s *Store) UpdateFloorItem(ctx context.Context, id int64, it FloorItem) err
 // DeleteFloorItem removes an item. A jack's in-wall runs stay in their
 // racks, leaving to its old name.
 func (s *Store) DeleteFloorItem(ctx context.Context, id int64) error {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM floor_item WHERE id = ?`, id)
-	if err != nil {
-		return fmt.Errorf("store: delete floor item: %w", err)
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `DELETE FROM floor_item WHERE id = ?`, id)
+		if err != nil {
+			return fmt.Errorf("store: delete floor item: %w", err)
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return ErrNotFound
+		}
+		return syncJackLinks(ctx, tx)
+	})
 }
 
 // JackWire is where a wall jack's port goes: a port in a rack (RackItem +

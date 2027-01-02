@@ -29,6 +29,25 @@ type Config struct {
 	Power      Power      `yaml:"power"`
 	Actions    Actions    `yaml:"actions"`
 	Metrics    Metrics    `yaml:"metrics"`
+	Cables     []Cable    `yaml:"cables"`
+}
+
+// Cable is an optional name for a cable between two switches, managed or
+// unmanaged, addressed by device name and port (decision 0178). One end is
+// enough when that device has one cable. A port may be empty when that end
+// has no recorded port. A name set in the app is never overwritten from here.
+type Cable struct {
+	Device string   `yaml:"device"`
+	Port   string   `yaml:"port"`
+	A      CableEnd `yaml:"a"`
+	B      CableEnd `yaml:"b"`
+	Name   string   `yaml:"name"`
+}
+
+// CableEnd is one end of a cable in config.yaml.
+type CableEnd struct {
+	Device string `yaml:"device"`
+	Port   string `yaml:"port"`
 }
 
 // Metrics is GET /metrics, the Prometheus text format (M28, decision 0056).

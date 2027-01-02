@@ -62,6 +62,9 @@ func cycle(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "rackward cycle: %v\n", err)
 		return 1
 	}
+	if err := st.ApplyCableSeeds(ctx, cfg.Cables); err != nil {
+		fmt.Fprintf(stderr, "cable names from config: %v\n", err)
+	}
 	failed := 0
 	for _, r := range c.Runs {
 		state := "ok"

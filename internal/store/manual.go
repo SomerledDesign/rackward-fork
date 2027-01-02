@@ -36,10 +36,13 @@ func invalid(format string, a ...any) error {
 
 // ManualKinds are the device kinds a user can add.
 var ManualKinds = []model.DeviceKind{model.KindUnmanaged, model.KindSwitch, model.KindRouter, model.KindAP,
-	model.KindServer, model.KindNAS, model.KindClient, model.KindOther}
+	model.KindServer, model.KindNAS, model.KindClient, model.KindOther, model.KindJack}
 
 // MaxManualPorts bounds a manual device's port count.
 const MaxManualPorts = 96
+
+// MaxMapJackPorts bounds a wall jack on the map (a wall plate, not a panel).
+const MaxMapJackPorts = 8
 
 // ManualDevice is a device added by hand.
 type ManualDevice struct {
@@ -69,7 +72,24 @@ func (m *ManualDevice) clean() error {
 		return invalid("kind: one of %v", ManualKinds)
 	case len(m.Vendor) > 100 || len(m.Model) > 100:
 		return invalid("vendor / model: at most 100 characters")
-	case m.Ports < 0 || m.Ports > MaxManualPorts:
+	}
+	if m.Kind == model.KindJack {
+		if m.Ports == 0 {
+			m.Ports = 1
+		}
+		if m.Ports < 1 || m.Ports > MaxMapJackPorts {
+			return invalid("ports: a wall jack has 1 to %d", MaxMapJackPorts)
+		}
+		if m.MgmtIP != "" {
+			return invalid("mgmt_ip: a wall jack has no management IP")
+		}
+		if m.Gear != "" {
+			return invalid("gear: a wall jack has no model catalog entry")
+		}
+		m.Vendor, m.Model, m.MgmtIP = "", "", ""
+		return nil
+	}
+	if m.Ports < 0 || m.Ports > MaxManualPorts {
 		return invalid("ports: 0 to %d", MaxManualPorts)
 	}
 	if m.MgmtIP != "" {
@@ -147,16 +167,23 @@ func (s *Store) AddManualDevice(ctx context.Context, in ManualDevice) (string, e
 	}
 	id := newDeviceID()
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
-		return addManualDevice(ctx, tx, id, in, time.Now(), "added by hand")
+		if err := addManualDevice(ctx, tx, id, in, time.Now(), "added by hand"); err != nil {
+			return err
+		}
+		return syncJackLinks(ctx, tx)
 	})
 	return id, err
 }
 
 func addManualDevice(ctx context.Context, tx *sql.Tx, id string, in ManualDevice, now time.Time, why string) error {
+	status := "unknown"
+	if in.Kind == model.KindJack {
+		status = "up" // passive: nothing to poll, and it is not down
+	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO device (id, correlate_id, kind, name, vendor, model, mgmt_ip, status,
 		observed, source, sources, manual_fields, present, missing_cycles, first_seen, last_seen)
-		VALUES (?, ?, ?, ?, ?, ?, ?, 'unknown', 0, 'manual', '["manual"]', ?, 1, 0, ?, ?)`,
-		id, correlate.ManualID(id), string(in.Kind), in.Name, in.Vendor, in.Model, in.MgmtIP, js(diff.ManualFieldNames),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 'manual', '["manual"]', ?, 1, 0, ?, ?)`,
+		id, correlate.ManualID(id), string(in.Kind), in.Name, in.Vendor, in.Model, in.MgmtIP, status, js(diff.ManualFieldNames),
 		ts(now), ts(now)); err != nil {
 		return fmt.Errorf("store: add device: %w", err)
 	}
@@ -242,12 +269,17 @@ func (s *Store) UpdateManualDevice(ctx context.Context, id string, in ManualDevi
 		if err := saveManualGear(ctx, tx, id, in); err != nil {
 			return err
 		}
+		status := ""
+		if in.Kind == model.KindJack {
+			status = "up"
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE device SET kind = ?, name = ?, vendor = ?, model = ?, mgmt_ip = ?,
+			status = CASE WHEN ? <> '' THEN ? ELSE status END,
 			updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`,
-			string(in.Kind), in.Name, in.Vendor, in.Model, in.MgmtIP, id); err != nil {
+			string(in.Kind), in.Name, in.Vendor, in.Model, in.MgmtIP, status, status, id); err != nil {
 			return fmt.Errorf("store: edit device: %w", err)
 		}
-		return nil
+		return syncJackLinks(ctx, tx)
 	})
 }
 
@@ -266,7 +298,7 @@ func (s *Store) DeleteManualDevice(ctx context.Context, id string) error {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM device WHERE id = ?`, id); err != nil {
 			return fmt.Errorf("store: delete device: %w", err)
 		}
-		return nil
+		return syncJackLinks(ctx, tx)
 	})
 }
 
@@ -582,6 +614,9 @@ func (s *Store) AcceptSuggestion(ctx context.Context, id string, in ManualDevice
 		}
 		now := time.Now()
 		if err := addManualDevice(ctx, tx, dev, in, now, "accepted suggestion"); err != nil {
+			return err
+		}
+		if err := syncJackLinks(ctx, tx); err != nil {
 			return err
 		}
 		if _, err := addManualLink(ctx, tx, ManualLinkEnd{DeviceID: x.DeviceID, Interface: x.Port}, ManualLinkEnd{DeviceID: dev}, 0, now); err != nil {

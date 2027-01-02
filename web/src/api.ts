@@ -1,7 +1,7 @@
 import type { Gear, OwnGear } from "./gear";
 // Types mirror internal/api (inventory.go, auth.go, stream.go).
 
-export type DeviceKind = "switch" | "router" | "ap" | "server" | "nas" | "unmanaged" | "client" | "other";
+export type DeviceKind = "switch" | "router" | "ap" | "server" | "nas" | "unmanaged" | "client" | "other" | "jack";
 export type Status = "up" | "down" | "unknown";
 export type LinkSource = "lldp" | "lacp" | "fdb" | "manual";
 
@@ -133,6 +133,7 @@ export interface TopoLink {
   first_seen: string;
   last_seen: string;
   no_data?: NoData;
+  name?: string; // the user's name for a cable between two switches, or on a wall jack outlet
 }
 
 /** A device on Wi-Fi: the access point it's on, as the controller says (decision 0045). */
@@ -286,6 +287,7 @@ export interface DeviceDetail extends DeviceDTO {
   health_badge?: HealthBadge;
   bmc?: BMCRef;
   bmc_of?: BMCHost;
+  floor_jack?: { id: number; floor: string; label: string }; // the floor-plan jack of the same name
 }
 
 // --- faceplates (M4; internal/faceplate, internal/api/ports.go) ---
@@ -1202,7 +1204,7 @@ export interface SuggestionDTO {
   decided_at?: string;
 }
 
-export const manualKinds: DeviceKind[] = ["unmanaged", "switch", "router", "ap", "server", "nas", "client", "other"];
+export const manualKinds: DeviceKind[] = ["unmanaged", "switch", "router", "ap", "server", "nas", "client", "jack", "other"];
 
 // --- logs (decision 0021) ---
 
@@ -3763,6 +3765,7 @@ export const api = {
   editDevice: (id: string, d: ManualDeviceInput) => call<{ id: string }>("PUT", `/api/devices/${encodeURIComponent(id)}`, { manual: d }),
   /** "" takes back the name its source reports. */
   renameDevice: (id: string, name: string) => call<{ id: string }>("PUT", `/api/devices/${encodeURIComponent(id)}`, { name }),
+  nameCable: (id: string, name: string) => call<{ id: string; name: string }>("PUT", `/api/links/${encodeURIComponent(id)}/name`, { name }),
   removeDevice: (id: string) => call<void>("DELETE", `/api/devices/${encodeURIComponent(id)}`),
   clusterGraph: () => call<{ clusters: ClusterDTO[] }>("GET", "/api/cluster-graph"),
   addCable: (a: CableEnd, b: CableEnd, speedMbps?: number) =>

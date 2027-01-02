@@ -29,6 +29,7 @@ export interface LinkEdgeData extends Record<string, unknown> {
   tone?: Tone; // it is part of what the map points out (mapLens.ts)
   fold?: string; // every cable to the clients in this card (fold.ts)
   route?: Route; // where it's drawn, set once its devices are placed
+  name?: string; // the user's name, when any member cable has one
 }
 
 export type LinkEdge = Edge<LinkEdgeData, "link">;
@@ -144,6 +145,7 @@ export function buildEdges(links: TopoLink[]): LinkEdge[] {
         speedMbps: ls.reduce((s, l) => s + (l.status === "up" ? (l.speed_mbps ?? 0) : 0), 0),
         aLabel: sideLabel(ls.map((l) => l.a)),
         bLabel: sideLabel(ls.map((l) => l.b)),
+        name: cableName(ls),
         offset: 0,
       },
     });
@@ -163,6 +165,20 @@ export function buildEdges(links: TopoLink[]): LinkEdge[] {
     });
   }
   return edges;
+}
+
+/** The names on a drawn cable: unique, in member order. "" when none is named. */
+export function cableName(links: TopoLink[]): string {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const l of links) {
+    const n = l.name?.trim();
+    if (n && !seen.has(n)) {
+      seen.add(n);
+      out.push(n);
+    }
+  }
+  return out.join(" · ");
 }
 
 /** What's written on a cable's middle ("×2 · 20G"), "" for nothing. A lit

@@ -40,6 +40,15 @@ export function KindIcon({ kind }: { kind: string }) {
           <path d="M9 19h6M12 16v3" {...p} />
         </svg>
       );
+    case "jack":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="6" y="3.5" width="12" height="17" rx="1.6" {...p} />
+          <rect x="8.4" y="7" width="7.2" height="4.2" rx="0.6" {...p} />
+          <path d="M10.2 11.2v1.4M13.8 11.2v1.4" {...p} />
+          <circle cx="12" cy="16.4" r="0.7" {...p} />
+        </svg>
+      );
     default:
       return (
         <svg viewBox="0 0 24 24" aria-hidden="true">

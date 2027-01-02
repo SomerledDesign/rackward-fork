@@ -41,6 +41,7 @@ var auditActions = map[string]auditAction{
 	"DELETE /api/devices/{id}/wifi":          {model.LogConfig, "Removed the Wi-Fi connection of {id}"},
 	"POST /api/links":                        {},
 	"DELETE /api/links/{id}":                 {},
+	"PUT /api/links/{id}/name":               {model.LogConfig, "Named cable {id}"},
 	"POST /api/suggestions/{id}/accept":      {},
 	"POST /api/suggestions/{id}/dismiss":     {model.LogConfig, "Dismissed a suggested unmanaged switch"},
 	"POST /api/suggestions/{id}/restore":     {model.LogConfig, "Restored a suggested unmanaged switch"},

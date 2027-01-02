@@ -1944,7 +1944,9 @@ onto the map:
   it. **Dismiss** when it isn't a switch (a PC with a bridged VM or a BMC shares a port too). That
   port isn't suggested again.
 - **By hand.** *Add device* on the map (kind, optional port count, optional cable to a switch
-  port) and *Add cable* between any two devices. A cable added by hand wins its ports. Edit or
+  port) and *Add cable* between any two devices. Kind *wall jack* is a passive LAN plate: 1 to 8
+  outlets (1 by default), no management IP, and nothing is polled. Each outlet is its own cable
+  run and can have its own name. A cable added by hand wins its ports. Edit or
   remove them from the side panel; discovery never changes or removes them.
 - **On Wi-Fi.** *Add → Wi-Fi* on the map puts a device on an access point, for brands no source reads: phones, smart
   plugs, or a mesh node that reaches the next one over Wi-Fi. When you add a device, choose *Wi-Fi* instead of *Cable*.
@@ -1955,6 +1957,14 @@ onto the map:
 ones a source found. Rackward shows your name everywhere; the device and its source aren't touched. What refers
 to the old name (a service, an alert rule or an action in `config.yaml`, a log's sender) keeps working, and
 search finds both. *Use the source's name* in the same window goes back to it.
+
+**Cable names.** On the map, click a cable between two switches, or a cable on a wall jack outlet, and give it a name. Either switch end may be a
+managed switch, an unmanaged switch, or one added by hand. Only named cables show the name, as a small
+pill on the line. The name is kept in Rackward across scans and restarts; nothing is written to the switch.
+Either end can be used. If one end has no recorded port, the name still stays with that cable. If the cable
+moves to another port, the name stays with the old ports. Optional `cables:` in `config.yaml` can set names
+by device and port; a name you set on the map is never overwritten from the file. The names do not change
+the database schema version, so a later official release can still upgrade the database.
 
 ## 9b. VMware ESXi (over SNMP)
 

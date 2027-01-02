@@ -23,6 +23,7 @@ import { api, HttpError, type DeviceDTO, type EventDTO, type Impact, type Incide
 import { cardDetails, detailsHeight, type CardDetails } from "./cardDetails";
 import { CardEdit, type CardEditor } from "./CardLists";
 import { canFront, compactKinds, DeviceNodeView, frontText, kindLabel, statusOf, type DeviceNode, type DeviceNodeData } from "./DeviceNodeView";
+import { jackOutlets } from "./jackOutlets";
 import { speedBands, speedColor, UNKNOWN_SPEED } from "./cables";
 import { BundleEdgeView, LinkEdgeView, look, MgmtEdgeView, WifiEdgeView } from "./LinkEdgeView";
 import { buildEdges, foldEdge, midText, wifiEdges, type BundleEdge, type BundleEdgeData, type JoinEdge, type LinkEdge, type MapEdge } from "./edges";
@@ -417,7 +418,8 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
     const lists = showDetailsRef.current ? detailsRef.current.get(id) : undefined;
     const card = lists && topoRef.current?.nodes.find((n) => n.id === id)?.card;
     const panel = lists?.host && stacksRef.current.panels.get(id);
-    const added = (panel?.jacks.length ? 44 : 0) + (panel?.controller ? 28 : 0);
+    const node = topoRef.current?.nodes.find((n) => n.id === id);
+    const added = (panel?.jacks.length ? 44 : 0) + (panel?.controller ? 28 : 0) + (node?.kind === "jack" && node.ports > 0 ? 48 : 0);
     const h = NODE_H + detailsHeight(lists, card) + added;
     return { w: card?.w ?? NODE_W, h: panel && card?.h ? Math.min(h, Math.max(card.h, 214)) : h };
   }, []);
@@ -893,6 +895,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
     return next;
   }, [nodes, faces, showFronts, dragging, details, showDetails, onWiFi, topo, sizeOf]);
   const cardOf = useMemo(() => new Map((topo?.nodes ?? []).flatMap((n) => (n.card ? [[n.id, n.card] as const] : []))), [topo]);
+  const jackNames = useMemo(() => new Map((topo?.nodes ?? []).map((n) => [n.id, n.name])), [topo]);
   const shownNodes = useMemo(
     () =>
       nodes.map((n) => {
@@ -916,12 +919,13 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
         const locked = !!ap && ap !== arranging;
         const hw = fronts.get(n.id);
         const front = hw?.front;
-        if (server === n.data.server && front === n.data.front && hw?.x === n.data.frontX && port === n.data.port && more === n.data.details && card === n.data.card && mark === n.data.mark && problem === n.data.problem && wifi === n.data.wifi && f === n.data.flash && sel === !!n.selected && dim === !!n.data.dim && hidden === !!n.hidden && ls?.cables === n.data.cables && ls?.top === n.data.topSpeed && locked === (n.draggable === false)) return n;
+        const outlets = jackOutlets(n.data.device, topo?.links ?? [], jackNames);
+        if (server === n.data.server && front === n.data.front && hw?.x === n.data.frontX && port === n.data.port && more === n.data.details && card === n.data.card && mark === n.data.mark && problem === n.data.problem && wifi === n.data.wifi && f === n.data.flash && sel === !!n.selected && dim === !!n.data.dim && hidden === !!n.hidden && ls?.cables === n.data.cables && ls?.top === n.data.topSpeed && locked === (n.draggable === false) && JSON.stringify(outlets) === JSON.stringify(n.data.jackOutlets)) return n;
         const d = n.data.device;
         const ariaLabel = [d.name || d.mgmt_ip, kindLabel[d.kind] ?? d.kind, statusOf(d), ...(problem?.lines ?? [])].filter(Boolean).join(", ");
-        return { ...n, ariaLabel, selected: sel, hidden, draggable: locked ? false : undefined, data: { ...n.data, flash: f, dim, mark, problem, cables: ls?.cables ?? 0, topSpeed: ls?.top ?? 0, details: more, card, wifi, port, server, front, frontX: hw?.x } };
+        return { ...n, ariaLabel, selected: sel, hidden, draggable: locked ? false : undefined, data: { ...n.data, flash: f, dim, mark, problem, cables: ls?.cables ?? 0, topSpeed: ls?.top ?? 0, details: more, card, wifi, port, server, front, frontX: hw?.x, jackOutlets: outlets } };
       }),
-    [nodes, flash, selected, group, linkStats, q, matchIds, showClients, showWiFi, showDetails, details, cardOf, onWiFi, arranging, view, problemOn, trace, open, plugs, fronts, stacks],
+    [nodes, flash, selected, group, linkStats, q, matchIds, showClients, showWiFi, showDetails, details, cardOf, onWiFi, arranging, view, problemOn, trace, open, plugs, fronts, stacks, topo, jackNames],
   );
   const standRef = useRef(stand);
   standRef.current = stand;
@@ -1110,7 +1114,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
       const { offset, aLabel, bLabel } = e.data!;
       // A client's card already says the port it is plugged into. Following a VLAN, the label says more than that.
       const says = (id: string, on: string) => !(view && "tags" in view) && compact.has(id) && plugs.get(id)?.on === on && plugs.get(id)!.whole;
-      return [{ id: e.id, source: e.source, target: e.target, offset, aLabel, bLabel, aSaid: says(e.target, e.source), bSaid: says(e.source, e.target), aPlug: socket(e.source, e.data!.links), bPlug: socket(e.target, e.data!.links), midLabel: midText(e.data!, true), apart: !!(e.data!.down || e.data!.partial), backbone: hubs.has(e.source) && hubs.has(e.target) }];
+      return [{ id: e.id, source: e.source, target: e.target, offset, aLabel, bLabel, aSaid: says(e.target, e.source), bSaid: says(e.source, e.target), aPlug: socket(e.source, e.data!.links), bPlug: socket(e.target, e.data!.links), midLabel: midText(e.data!, true), nameLabel: e.data!.name, apart: !!(e.data!.down || e.data!.partial), backbone: hubs.has(e.source) && hubs.has(e.target) }];
     });
     if (dragging && last && last.took > SLOW && key.every((k, i) => k === last.key[i])) {
       // A very large map: while dragging, only the cables of what moves, the rest once it is dropped.
@@ -2529,6 +2533,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
                   ipam={ipam}
                   onOpen={(id) => (setPicked(null), setSelected(id))}
                   onRemoved={() => (setPicked(null), reload())}
+                  onNamed={() => reload()}
                   onClose={() => setPicked(null)}
                 />
               </ViewportPortal>
@@ -2592,7 +2597,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
                 <span className="node-port">12</span> the port it is plugged into
               </div>
               <div className="lg-kinds">
-                {(["router", "switch", "unmanaged", "server", "nas", "ap", "client"] as const).map((k) => (
+                {(["router", "switch", "unmanaged", "server", "nas", "ap", "jack", "client"] as const).map((k) => (
                   <span key={k} className={`node-${k}`}>
                     <i className="mr-icon">
                       <KindIcon kind={k} />

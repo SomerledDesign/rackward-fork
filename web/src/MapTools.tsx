@@ -118,7 +118,7 @@ function vlansAt(r: IPAMReport | null, device: string, iface: string, bond?: str
 }
 
 /** A clicked cable: both ends, how it was found, its VLANs, and where to go from it. */
-export function CableCard({ data, at, color, from, to, ipam, onOpen, onRemoved, onClose }: {
+export function CableCard({ data, at, color, from, to, ipam, onOpen, onRemoved, onNamed, onClose }: {
   data: LinkEdgeData;
   at: { x: number; y: number };
   color: string;
@@ -127,6 +127,7 @@ export function CableCard({ data, at, color, from, to, ipam, onOpen, onRemoved, 
   ipam: IPAMReport | null;
   onOpen: (id: string) => void;
   onRemoved: () => void;
+  onNamed: () => void;
   onClose: () => void;
 }) {
   const [items, setItems] = useState<RackItem[]>([]);
@@ -171,6 +172,9 @@ export function CableCard({ data, at, color, from, to, ipam, onOpen, onRemoved, 
             </div>
           ))}
         </div>
+        {nameableCable(from.kind, to.kind) && (
+          <CableNameForm links={data.links} onNamed={onNamed} />
+        )}
         <dl className="cc-facts">
           <div>
             <dt>{data.down ? "State" : "Speed"}</dt>
@@ -214,6 +218,59 @@ export function CableCard({ data, at, color, from, to, ipam, onOpen, onRemoved, 
         )}
       </div>
     </Tip>
+  );
+}
+
+const switchEnd = (kind: string) => kind === "switch" || kind === "unmanaged";
+const nameableCable = (a: string, b: string) => (switchEnd(a) && switchEnd(b)) || a === "jack" || b === "jack";
+
+/** Name one cable, or each member of a LAG. Empty clears the name. */
+function CableNameForm({ links, onNamed }: { links: LinkEdgeData["links"]; onNamed: () => void }) {
+  return (
+    <div className="cc-names">
+      {links.map((l) => (
+        <CableNameRow key={l.id} id={l.id} initial={l.name ?? ""} ports={`${l.a.label || l.a.interface || "—"} ↔ ${l.b.label || l.b.interface || "—"}`} many={links.length > 1} onNamed={onNamed} />
+      ))}
+    </div>
+  );
+}
+
+function CableNameRow({ id, initial, ports, many, onNamed }: { id: string; initial: string; ports: string; many: boolean; onNamed: () => void }) {
+  const [name, setName] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setName(initial), [initial]);
+  const save = async (next: string) => {
+    setBusy(true);
+    try {
+      await api.nameCable(id, next);
+      onNamed();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <label className="cc-name">
+      {many && <span className="mono">{ports}</span>}
+      <input
+        value={name}
+        maxLength={40}
+        placeholder="Name this cable"
+        aria-label={many ? `Name of cable ${ports}` : "Name this cable"}
+        disabled={busy}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") void save(name.trim());
+        }}
+      />
+      <button type="button" className="small" disabled={busy || name.trim() === initial} onClick={() => void save(name.trim())}>
+        Save
+      </button>
+      {initial && (
+        <button type="button" className="small ghost" disabled={busy} onClick={() => void save("")}>
+          Clear
+        </button>
+      )}
+    </label>
   );
 }
 

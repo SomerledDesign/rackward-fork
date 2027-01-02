@@ -118,6 +118,9 @@ func Targets(st *diff.State) []Target {
 		if !d.Present {
 			continue
 		}
+		if d.Kind == model.KindJack {
+			continue // passive wall plate: no polling or health checks
+		}
 		// A device that isn't a guest is probed only at the ports a source
 		// names for it (a DNS server's port 53 and web UI: M15, decision
 		// 0030), unless a source reports it down.
