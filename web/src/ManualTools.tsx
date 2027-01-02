@@ -666,6 +666,39 @@ function Rename({ d, onDone }: { d: DeviceDetail; onDone: () => void }) {
   );
 }
 
+/** How many Port1..PortN a device added by hand has. */
+export const manualPortCount = (d: Pick<DeviceDetail, "interfaces">) =>
+  d.interfaces.filter((i) => i.source === "manual" && /^Port\d+$/.test(i.name)).length;
+
+/** Adds one outlet to a wall jack, up to 8, the same way a switch grows its ports. */
+export const AddJackPortButton = forAdmins(AddJackPort);
+function AddJackPort({ d, onDone }: { d: DeviceDetail; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const ports = manualPortCount(d);
+  if (d.kind !== "jack" || d.source !== "manual" || ports >= 8) return null;
+  return (
+    <>
+      <button
+        disabled={busy}
+        title="Add one more outlet to this wall jack"
+        onClick={() => {
+          setBusy(true);
+          setErr("");
+          api
+            .editDevice(d.id, { name: d.name, kind: d.kind, ports: ports + 1 })
+            .then(onDone)
+            .catch((e: Error) => setErr(e.message))
+            .finally(() => setBusy(false));
+        }}
+      >
+        {busy ? "Adding…" : "Add port"}
+      </button>
+      {err && <span className="error small">{err}</span>}
+    </>
+  );
+}
+
 /** Edit / remove buttons for a device added by hand (side panel, device page). */
 export const ManualDeviceActions = forAdmins(ManualActions);
 function ManualActions({ d, nodes, onChanged, onRemoved }: { d: DeviceDetail; nodes: TopoNode[]; onChanged: () => void; onRemoved: () => void }) {
@@ -679,6 +712,7 @@ function ManualActions({ d, nodes, onChanged, onRemoved }: { d: DeviceDetail; no
       <div className="row">
         {manual && <span className="tag">added by hand</span>}
         {manual && <button onClick={() => setEditing(true)}>Edit</button>}
+        <AddJackPortButton d={d} onDone={onChanged} />
         <button onClick={() => setCable(true)}>Add cable…</button>
         {!d.wireless.some((w) => w.device_id === d.id) && <button onClick={() => setWifi(true)}>Add Wi-Fi…</button>}
         {manual && (

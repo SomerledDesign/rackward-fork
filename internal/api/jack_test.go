@@ -32,6 +32,13 @@ func TestMapWallJackAPI(t *testing.T) {
 	if det.Kind != model.KindJack || det.MgmtIP != "" || det.Status != model.StatusUp || len(det.Interfaces) != 1 || det.CanAddPort {
 		t.Fatalf("jack detail: %s", body)
 	}
+	if resp, body := do(t, nil, "PUT", u+"/api/devices/"+id, `{"manual": {"name": "office 1", "kind": "jack", "ports": 2}}`); resp.StatusCode != http.StatusOK {
+		t.Fatalf("add a port: %d %s", resp.StatusCode, body)
+	}
+	_, body = do(t, nil, "GET", u+"/api/devices/"+id, "")
+	if det := decode[DeviceDetail](t, body); len(det.Interfaces) != 2 {
+		t.Fatalf("jack after adding a port: %s", body)
+	}
 
 	resp, body = do(t, nil, "POST", u+"/api/devices", `{"name": "sw-desk-01", "kind": "unmanaged", "ports": 8}`)
 	if resp.StatusCode != http.StatusCreated {

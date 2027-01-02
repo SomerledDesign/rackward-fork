@@ -15,7 +15,8 @@ map, so a cable drawn on the map cannot land on it.
 
 - A new manual device kind, `jack`, shown as *wall jack*. It is added from
   Map → Add → Device. Default 1 port, allowed 1–8, matching wall plates
-  that come with that many outlets.
+  that come with that many outlets. *Add port* on the side panel and the
+  device page adds one more outlet, as a switch added by hand can grow.
 - It is passive: no management IP, no catalog model, no polling, no health
   checks, and it never raises a reachability alert. Its map card uses a
   small wall-plate icon in the same line style as the other kinds, and

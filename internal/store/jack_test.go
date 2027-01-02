@@ -62,6 +62,19 @@ func TestMapWallJack(t *testing.T) {
 	if jack.ports != 1 {
 		t.Fatalf("default ports %d, want 1", jack.ports)
 	}
+	if err := s.UpdateManualDevice(ctx, id, ManualDevice{Name: "office 1", Kind: model.KindJack, Ports: 3}); err != nil {
+		t.Fatal(err)
+	}
+	st, _ = s.LoadState(ctx)
+	grown := 0
+	for _, i := range st.Interfaces {
+		if i.DeviceID == id {
+			grown++
+		}
+	}
+	if grown != 3 {
+		t.Fatalf("after adding ports: %d, want 3", grown)
+	}
 
 	sw, err := s.AddManualDevice(ctx, ManualDevice{Name: "sw-bench-01", Kind: model.KindUnmanaged, Ports: 8})
 	if err != nil {
