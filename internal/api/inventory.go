@@ -221,6 +221,9 @@ type DeviceDetail struct {
 	// Place is where the device is: its rack and units, its floor (M31: the
 	// MCP device tool; the same lookup as the inventory export).
 	Place *DevicePlace `json:"place,omitempty"`
+	// FloorJack is the floor-plan wall jack of the same name, when exactly
+	// one map jack and one floor jack share it (decision 0179).
+	FloorJack *store.FloorJackRef `json:"floor_jack,omitempty"`
 	// Health is the device's disks, pools, storage and backups (M7), worst first.
 	Health      []HealthDTO  `json:"health"`
 	HealthBadge *HealthBadge `json:"health_badge,omitempty"`
@@ -695,11 +698,22 @@ func (s *server) device(w http.ResponseWriter, r *http.Request) {
 	}
 	out := DeviceDetail{DeviceDTO: ix.deviceDTO(d), Interfaces: []InterfaceDTO{}, Addresses: []AddressDTO{},
 		Links: []DeviceLink{}, Guests: []DeviceDTO{}, Events: []EventDTO{}, Services: []ServiceDTO{}, Health: []HealthDTO{},
-		ChecksOff: s.checksOff, CanAddPort: s.canAddPort() && d.Present}
+		ChecksOff: s.checksOff, CanAddPort: s.canAddPort() && d.Present && d.Kind != model.KindJack}
 	if places, err := s.exportPlaces(ctx); err != nil {
 		s.log.Warn("api: device place", "err", err)
 	} else if rk, fl := places.rack[d.ID], places.floor[d.ID]; rk != "" || fl != "" {
 		out.Place = &DevicePlace{Rack: rk, Floor: fl}
+	}
+	if d.Kind == model.KindJack {
+		if jd, ok := s.data.(interface {
+			FloorJackOf(context.Context, string) (*store.FloorJackRef, error)
+		}); ok {
+			if ref, err := jd.FloorJackOf(ctx, d.ID); err != nil {
+				s.log.Warn("api: floor jack", "err", err)
+			} else {
+				out.FloorJack = ref
+			}
+		}
 	}
 	for i := range ix.st.Health {
 		if h := &ix.st.Health[i]; h.DeviceID == d.ID {

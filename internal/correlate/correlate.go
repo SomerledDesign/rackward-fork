@@ -681,7 +681,7 @@ func overlap(a, b []string) bool {
 
 var kindRank = map[model.DeviceKind]int{
 	model.KindRouter: 0, model.KindSwitch: 1, model.KindAP: 2, model.KindUnmanaged: 2, model.KindServer: 3,
-	model.KindNAS: 3, model.KindOther: 5, model.KindClient: 6,
+	model.KindNAS: 3, model.KindOther: 5, model.KindJack: 5, model.KindClient: 6,
 }
 
 func (s *state) build() {

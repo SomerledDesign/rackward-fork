@@ -97,6 +97,8 @@ function itemIcon(it: FloorItem, devs: Map<string, DeviceDTO>): string {
     case "switch":
     case "unmanaged":
       return "switch";
+    case "jack":
+      return "jack";
     case "router":
       return "router";
     case "server":
@@ -124,6 +126,7 @@ const glyph: Record<string, string> = {
   server: "▥",
   switch: "▦",
   router: "◈",
+  jack: "▣",
   other: "●",
 };
 

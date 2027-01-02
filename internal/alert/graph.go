@@ -460,6 +460,9 @@ func (g *Graph) deviceDown(id string) Finding {
 	if d == nil {
 		return f
 	}
+	if d.Kind == model.KindJack {
+		return f // passive wall plate: never a reachability problem
+	}
 	switch {
 	case !d.Present:
 		f.Down, f.Title = true, name+" gone"

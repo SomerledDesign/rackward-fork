@@ -17,7 +17,7 @@ Migrations: `migrations/*.sql`, embedded, applied by goose on startup
 - `device.image` / `image_digest` (migration 00022, M14): a container's image and registry digest. Not lockable;
   always the latest discovered value. Kept for the update tracker (M19).
 - IDs: devices/links use stable TEXT IDs from `internal/diff`; interface = `<device>/<name>`.
-- `cable_name` (created at startup, decision 0178): the user's name for a cable between two switches, managed or unmanaged, keyed by the two ends. An end with no recorded port uses an empty port. Discovery never writes it. It is not a numbered migration, so the schema version stays the official one.
+- `cable_name` (created at startup, decision 0178): the user's name for a cable between two switches, managed or unmanaged, or a cable on a wall jack outlet (decision 0179), keyed by the two ends. An end with no recorded port uses an empty port. Discovery never writes it. It is not a numbered migration, so the schema version stays the official one.
 - `layout(device_id, x, y, anchor_id)`: map positions (M3); `anchor_id` (migration `00039`, decision 0054) is the access point a pinned
   Wi-Fi device was on when it was put there. `ClearLayout` forgets positions (`PUT /api/layout` `clear`). Written only via `SaveLayout` (from `PUT /api/layout`),
   never by discovery. Unknown device IDs are skipped, not errors. Rows cascade when a device is deleted.
@@ -62,6 +62,7 @@ Migrations: `migrations/*.sql`, embedded, applied by goose on startup
   in `detail`). Written by `SaveCycle` from `State.Health` (upsert by device+kind+name, rows no longer
   in the state removed); read back by `LoadState`.
 - `guest_fine_off` (migration `00072`, decision 0141) and `guest_disk_na` (migration `00085`, decision 0177): guests that may be off, and guests whose disk usage is not applicable. Written only by the API (`SetFineOff`, `SetDiskNA`); loaded as `State.FineOff` and `State.DiskNA`. Turning disk usage not applicable on also drops stored filesystem items of those guests.
+- `device.floor_jack_id` (migration `00086`, decision 0179): a map wall jack (`kind = jack`) linked to the floor-plan jack of the same name when that name is unique on both sides. Written when a map jack or a floor jack is added, renamed or removed.
 - `storage_day` (`storageday.go`, migration `00065`, decision 0133): how full each pool, storage and filesystem was per day. `SaveCycle`
   writes the last reading of the day and fills days a source remembers itself; `StorageDays` reads them back, `PruneChecks` prunes them.
 - `source`, `alert_target` (migration `00009`, decision 0015): sources and alert targets added in the UI.

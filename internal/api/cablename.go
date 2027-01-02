@@ -8,7 +8,8 @@ import (
 )
 
 // putCableName handles PUT /api/links/{id}/name {"name": "…"}. "" clears it.
-// Only a cable between two switches can be named. Nothing is written to a switch.
+// A cable between two switches can be named, and so can a cable on a wall jack
+// outlet. Nothing is written to a switch.
 func (s *server) putCableName(w http.ResponseWriter, r *http.Request) {
 	cn, ok := s.data.(interface {
 		SetCableName(context.Context, store.CableEnd, store.CableEnd, string) error
@@ -37,8 +38,8 @@ func (s *server) putCableName(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		da, db := ix.devices[l.A.DeviceID], ix.devices[l.B.DeviceID]
-		if da == nil || db == nil || !store.SwitchKind(da.Kind) || !store.SwitchKind(db.Kind) {
-			writeError(w, http.StatusBadRequest, "only a cable between two switches can be named")
+		if da == nil || db == nil || !store.NameablePair(da.Kind, db.Kind) {
+			writeError(w, http.StatusBadRequest, "only a cable between two switches, or on a wall jack, can be named")
 			return
 		}
 		a = store.CableEnd{Device: l.A.DeviceID, Port: l.A.Interface}

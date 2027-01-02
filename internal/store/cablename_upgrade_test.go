@@ -9,7 +9,7 @@ import (
 
 // A live database from the v1.26.0 cable-names build (78008ea) is schema 82
 // plus cable_name, created at startup. Upgrading applies official 83, 84 and
-// 85 and keeps the names.
+// 85 and 86 and keeps the names.
 func TestUpgradeFromCableNamesV126(t *testing.T) {
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "rackward.db")
@@ -41,8 +41,8 @@ func TestUpgradeFromCableNamesV126(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = s.Close() }()
-	if s.SchemaVersion() != LatestSchema() || LatestSchema() != 85 {
-		t.Fatalf("schema %d, latest %d, want 85", s.SchemaVersion(), LatestSchema())
+	if s.SchemaVersion() != LatestSchema() || LatestSchema() != 86 {
+		t.Fatalf("schema %d, latest %d, want 86", s.SchemaVersion(), LatestSchema())
 	}
 	names, err := s.CableNames(ctx)
 	if err != nil {
@@ -110,8 +110,8 @@ func TestUpgradeFromForkCableSchema83(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = s.Close() }()
-	if s.SchemaVersion() != 85 {
-		t.Fatalf("schema %d, want 85", s.SchemaVersion())
+	if s.SchemaVersion() != 86 {
+		t.Fatalf("schema %d, want 86", s.SchemaVersion())
 	}
 	names, err := s.CableNames(ctx)
 	if err != nil {

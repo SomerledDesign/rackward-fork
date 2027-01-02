@@ -369,11 +369,12 @@ func TestTargetsNonGuestOnlyItsHints(t *testing.T) {
 			{Device: model.Device{ID: "sw", Kind: model.KindSwitch, Status: model.StatusUp}, Present: true},
 			{Device: model.Device{ID: "pi2", Kind: model.KindServer, Status: model.StatusDown}, Present: true},
 			{Device: model.Device{ID: "pi3", Kind: model.KindServer}, Present: true},
+			{Device: model.Device{ID: "office-1", Kind: model.KindJack, Status: model.StatusUp}, Present: true},
 		},
 		Addresses: []model.Address{{DeviceID: "pi", IP: "10.0.0.5"}, {DeviceID: "sw", IP: "10.0.0.2"},
-			{DeviceID: "pi2", IP: "10.0.0.6"}, {DeviceID: "pi3", IP: "10.0.0.7"}},
+			{DeviceID: "pi2", IP: "10.0.0.6"}, {DeviceID: "pi3", IP: "10.0.0.7"}, {DeviceID: "office-1", IP: "10.0.0.8"}},
 		Services: []model.Service{{DeviceID: "pi", Port: 53, Protocol: "tcp"}, {DeviceID: "pi", Port: 80},
-			{DeviceID: "pi2", Port: 53}, {DeviceID: "pi3", Port: 53}},
+			{DeviceID: "pi2", Port: 53}, {DeviceID: "pi3", Port: 53}, {DeviceID: "office-1", Port: 80}},
 	}
 	by := map[string]Target{}
 	for _, x := range Targets(st) {
@@ -390,6 +391,9 @@ func TestTargetsNonGuestOnlyItsHints(t *testing.T) {
 	}
 	if pi3 := by["pi3"]; !pi3.HintsOnly { // status unknown: nothing says it's down
 		t.Errorf("pi3 = %+v", pi3)
+	}
+	if _, ok := by["office-1"]; ok {
+		t.Error("a wall jack is probed")
 	}
 }
 

@@ -17,6 +17,7 @@ const kindLabel: Record<string, string> = {
   server: "server",
   nas: "NAS",
   client: "client",
+  jack: "wall jack",
   other: "other",
 };
 
@@ -181,6 +182,7 @@ export function DeviceForm({ nodes, edit, from, onClose, onDone, onStored }: {
     const g = fresh.gear && gearLibrary().byId.get(fresh.gear);
     return g ? gearName(g) : "";
   }); // the name of the model that was picked
+  const jack = d.kind === "jack";
   const pick = (g: Gear) => {
     const ports = sockets(g.faces).filter((s) => isNetwork(s) && !(s.shared && s.type !== "rj45")).length;
     setD({ ...d, gear: g.id, kind: deviceKindOf(g), vendor: g.brand === "Generic" ? "" : g.brand, model: g.model, ports, name: d.name || g.name || g.model });
@@ -255,7 +257,7 @@ export function DeviceForm({ nodes, edit, from, onClose, onDone, onStored }: {
       )}
       {picking && <PickStep only={isDevice} initial={d.model} onPick={pick} onBack={() => setPicking(false)} />}
       <form className="ms-grid" onSubmit={save} style={picking ? { display: "none" } : undefined}>
-        {!edit && (
+        {!edit && !jack && (
           <div className="ms-wide gear-model">
             {d.gear ? (
               <p>
@@ -282,13 +284,29 @@ export function DeviceForm({ nodes, edit, from, onClose, onDone, onStored }: {
             </span>
           </div>
         )}
+        {!edit && jack && (
+          <p className="ms-wide muted small">A passive wall plate: no management IP, and nothing is polled. Each outlet is its own cable run.</p>
+        )}
         <label className="ms-wide" htmlFor="md-name">
           Name *
           <input id="md-name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} required maxLength={100} autoFocus />
         </label>
         <label htmlFor="md-kind">
           Kind
-          <select id="md-kind" value={d.kind} onChange={(e) => setD({ ...d, kind: e.target.value as DeviceKind })}>
+          <select
+            id="md-kind"
+            value={d.kind}
+            onChange={(e) => {
+              const kind = e.target.value as DeviceKind;
+              if (kind === "jack") {
+                setD({ ...d, kind, ports: d.kind === "jack" ? d.ports || 1 : 1, mgmt_ip: "", vendor: "", model: "", gear: undefined });
+                setExact("");
+                setAir(false);
+              } else {
+                setD({ ...d, kind, ports: d.kind === "jack" ? 8 : d.ports });
+              }
+            }}
+          >
             {manualKinds.map((k) => (
               <option key={k} value={k}>
                 {kindLabel[k] ?? k}
@@ -298,35 +316,49 @@ export function DeviceForm({ nodes, edit, from, onClose, onDone, onStored }: {
         </label>
         <label htmlFor="md-ports">
           Ports
-          <input id="md-ports" type="number" min={0} max={96} value={d.ports} disabled={!!d.gear} onChange={(e) => setD({ ...d, ports: Math.max(0, Math.min(96, Number(e.target.value) || 0)) })} />
-          <span className="muted small">0 = not known. Named Port1…PortN.</span>
+          <input
+            id="md-ports"
+            type="number"
+            min={jack ? 1 : 0}
+            max={jack ? 8 : 96}
+            value={d.ports}
+            disabled={!!d.gear}
+            onChange={(e) => setD({ ...d, ports: jack ? Math.max(1, Math.min(8, Number(e.target.value) || 1)) : Math.max(0, Math.min(96, Number(e.target.value) || 0)) })}
+          />
+          <span className="muted small">{jack ? "1 to 8 outlets. Each is its own cable run, Port1…PortN." : "0 = not known. Named Port1…PortN."}</span>
         </label>
-        <label htmlFor="md-vendor">
-          Vendor
-          <input id="md-vendor" value={d.vendor} onChange={(e) => setD({ ...d, vendor: e.target.value })} maxLength={100} />
-        </label>
-        <label htmlFor="md-model">
-          Model
-          <input id="md-model" value={d.model} onChange={(e) => setD({ ...d, model: e.target.value })} maxLength={100} />
-        </label>
-        <label className="ms-wide" htmlFor="md-ip">
-          Management IP
-          <input id="md-ip" value={d.mgmt_ip} onChange={(e) => setD({ ...d, mgmt_ip: e.target.value })} placeholder="optional" />
-        </label>
+        {!jack && (
+          <>
+            <label htmlFor="md-vendor">
+              Vendor
+              <input id="md-vendor" value={d.vendor} onChange={(e) => setD({ ...d, vendor: e.target.value })} maxLength={100} />
+            </label>
+            <label htmlFor="md-model">
+              Model
+              <input id="md-model" value={d.model} onChange={(e) => setD({ ...d, model: e.target.value })} maxLength={100} />
+            </label>
+            <label className="ms-wide" htmlFor="md-ip">
+              Management IP
+              <input id="md-ip" value={d.mgmt_ip} onChange={(e) => setD({ ...d, mgmt_ip: e.target.value })} placeholder="optional" />
+            </label>
+          </>
+        )}
         {!edit && !from && (
           <>
             <h4 className="ms-wide ms-join">
               Connect it (optional)
-              <span className="seg" role="group" aria-label="Connected by">
-                <button type="button" aria-pressed={!air} onClick={() => setAir(false)}>
-                  Cable
-                </button>
-                <button type="button" aria-pressed={air} onClick={() => setAir(true)}>
-                  Wi-Fi
-                </button>
-              </span>
+              {!jack && (
+                <span className="seg" role="group" aria-label="Connected by">
+                  <button type="button" aria-pressed={!air} onClick={() => setAir(false)}>
+                    Cable
+                  </button>
+                  <button type="button" aria-pressed={air} onClick={() => setAir(true)}>
+                    Wi-Fi
+                  </button>
+                </span>
+              )}
             </h4>
-            {air ? (
+            {air && !jack ? (
               <label htmlFor="md-ap" className="ms-wide">
                 Access point
                 <APPick optional id="md-ap" value={on} onChange={setOn} />

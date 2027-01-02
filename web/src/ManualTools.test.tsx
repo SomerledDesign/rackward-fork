@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { DeviceDetail, DeviceDTO, TopoNode } from "./api";
-import { cableChoices, isRenamed, RenameForm } from "./ManualTools";
+import { cableChoices, DeviceForm, isRenamed, RenameForm } from "./ManualTools";
 
 const device = (x: Partial<DeviceDetail>) => ({ id: "dev_1", name: "ups", source: "nut", manual_fields: [], ...x }) as unknown as DeviceDetail;
 const form = (d: DeviceDetail) => renderToStaticMarkup(<RenameForm d={d} onClose={() => {}} onDone={() => {}} />);
@@ -38,5 +38,13 @@ describe("what a cable can go to", () => {
     // Several, as for a cable out of the racks: what is mounted in one isn't offered under either heading.
     const c = cableChoices(nodes, [listed("a", "sw-2"), listed("tv", "tv")], new Set(["a"]));
     expect([c.onMap, c.others].map((l) => l.map((d) => d.id))).toEqual([["b"], ["tv"]]);
+  });
+});
+
+describe("adding a wall jack", () => {
+  it("offers wall jack as a kind", () => {
+    const html = renderToStaticMarkup(<DeviceForm nodes={[]} onClose={() => {}} onDone={() => {}} />);
+    expect(html).toContain("wall jack");
+    expect(html).toContain('value="jack"');
   });
 });
