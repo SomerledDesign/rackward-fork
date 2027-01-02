@@ -15,7 +15,7 @@ Service, Health, Link/Endpoint, Event. No DB or HTTP logic here.
   `Aliases` (ifname, altnames) help resolve neighbours' port IDs.
 - `Endpoint.Interface == ""` means the port is unknown (e.g. a host nobody reports NICs for).
 - `SourceManual` (M8): devices / interfaces / links added by hand; events `device_added | device_removed |
-  link_added | link_removed`.
+  link_added | link_removed`. Kind `jack` is a passive wall plate on the map (decision 0179).
 - `Health` (M7): kind `disk | pool | storage | backup`, name unique per device and kind, `Status`
   `unknown < ok < warning < degraded` (`Rank`, `Worse`), `Reasons`, facts graded by `internal/health`,
   display-only `Detail`. Events `health_degraded | health_warning | health_ok`, subject

@@ -172,7 +172,7 @@ export function CableCard({ data, at, color, from, to, ipam, onOpen, onRemoved, 
             </div>
           ))}
         </div>
-        {switchEnd(from.kind) && switchEnd(to.kind) && (
+        {nameableCable(from.kind, to.kind) && (
           <CableNameForm links={data.links} onNamed={onNamed} />
         )}
         <dl className="cc-facts">
@@ -222,6 +222,7 @@ export function CableCard({ data, at, color, from, to, ipam, onOpen, onRemoved, 
 }
 
 const switchEnd = (kind: string) => kind === "switch" || kind === "unmanaged";
+const nameableCable = (a: string, b: string) => (switchEnd(a) && switchEnd(b)) || a === "jack" || b === "jack";
 
 /** Name one cable, or each member of a LAG. Empty clears the name. */
 function CableNameForm({ links, onNamed }: { links: LinkEdgeData["links"]; onNamed: () => void }) {

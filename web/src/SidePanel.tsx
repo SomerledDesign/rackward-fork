@@ -204,6 +204,7 @@ export function SidePanel({ id, version, nodes, onClose, onSelect, onChanged, on
   const ctlKind = d.bmc_of ? controllerKind(d.bmc_of, d) : "";
   const facts: [string, string | undefined, boolean?][] = [
     ["Kind", d.bmc_of ? `Management controller (${ctlKind})` : d.guest_kind ? (guestWord[d.guest_kind] ?? d.guest_kind) : (kindLabel[d.kind] ?? d.kind)],
+    ["Floor plan", d.floor_jack ? `${d.floor_jack.floor} · ${d.floor_jack.label}` : undefined],
     ["Management IP", d.mgmt_ip, true],
     ["Hostname", d.hostname],
     [d.guest_kind === "app" ? "App" : "OS", [d.os, d.os_version].filter(Boolean).join(" ") || undefined],

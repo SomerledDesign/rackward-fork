@@ -42,7 +42,7 @@ const SHAPE = 1.8;
 const GAP_Y = TIER - NODE_H;
 const LANE_ROOM = 9; // between cables in lanes of their own (cableRoutes.ts)
 
-const kindRank: Record<string, number> = { router: 0, switch: 1, server: 2, nas: 3, ap: 4, unmanaged: 5, other: 6, client: 7 };
+const kindRank: Record<string, number> = { router: 0, switch: 1, server: 2, nas: 3, ap: 4, unmanaged: 5, jack: 6, other: 6, client: 7 };
 
 function byKindThenName(a: TopoNode, b: TopoNode): number {
   return (kindRank[a.kind] ?? 9) - (kindRank[b.kind] ?? 9) || a.name.localeCompare(b.name, undefined, { numeric: true });

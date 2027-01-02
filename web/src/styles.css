@@ -1572,6 +1572,7 @@ a.linklike:hover {
   --k-ap: #06b6d4;
   --k-unmanaged: #64748b;
   --k-client: #94a3b8;
+  --k-jack: #78716c;
   --k-other: #64748b;
 }
 .node-router,
@@ -1601,6 +1602,10 @@ a.linklike:hover {
 .node-client,
 .lg-kinds .node-client {
   --k: var(--k-client, #94a3b8);
+}
+.node-jack,
+.lg-kinds .node-jack {
+  --k: var(--k-jack, #78716c);
 }
 .node-other {
   --k: var(--k-other, #64748b);
@@ -1794,6 +1799,43 @@ a.linklike:hover {
 .node-state.s-down {
   color: #fff;
   background: var(--down);
+}
+.jack-outs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 11px 8px;
+}
+.jack-out {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid var(--node-border);
+  background: var(--chip);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.jack-out.used {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--k) 45%, var(--node-border));
+  background: color-mix(in srgb, var(--k) 16%, var(--node-bg));
+}
+.jack-out i {
+  font-style: normal;
+}
+.jack-out small {
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--ink-2);
 }
 .node-foot {
   display: flex;

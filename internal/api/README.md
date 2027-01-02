@@ -12,7 +12,8 @@ Stdlib `net/http` with Go 1.22+ patterns. JSON errors: `{"error": "..."}`. Serve
   (`PUT /api/services/{id}` → `store.EditCheck`). Discovery data is written only by the scheduler.
 - Endpoints: `GET /api/topology | /api/devices | /api/devices/{id} | /api/events | /api/collectors |
   /api/stream`, `PUT /api/layout`, `POST /api/scan`; `GET /api/session`, `POST /api/login | /api/logout`.
-  `PUT /api/links/{id}/name` `{"name": "…"}` names a cable between two switches, managed or unmanaged (`""` clears it; decision 0178).
+  `PUT /api/links/{id}/name` `{"name": "…"}` names a cable between two switches, managed or unmanaged, or a cable on a wall jack outlet (`""` clears it; decisions 0178, 0179).
+  `POST /api/devices` accepts kind `jack` (a passive wall plate, 1–8 ports, no management IP; decision 0179). `GET /api/devices/{id}` may include `floor_jack` when that map jack is linked to a floor-plan jack of the same name.
   M4 (`ports.go`, decision 0010): `GET /api/devices/{id}/ports` (faceplate + every interface with its links;
   bond members also list the bond's links), `GET /api/devices/{id}/faceplate.yaml` (export),
   `PUT /api/devices/{id}` (`{"faceplate": {model, layout} | null}` only), `GET /api/faceplates`,

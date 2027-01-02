@@ -93,6 +93,10 @@ func (s *server) addServicePort(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "no such device")
 		return
 	}
+	if st.Devices[i].Kind == model.KindJack {
+		writeError(w, http.StatusConflict, "a wall jack has no services to check")
+		return
+	}
 	if msg := portRefused(st, &st.Devices[i], svcs, ports, in.Port); msg != "" {
 		writeError(w, http.StatusConflict, msg)
 		return

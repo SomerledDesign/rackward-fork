@@ -282,7 +282,7 @@ func (s *Store) ApplyCableSeeds(ctx context.Context, seeds []config.Cable) error
 				continue
 			}
 		}
-		if !switchPair(st, a, b) {
+		if !nameablePair(st, a, b) {
 			continue
 		}
 		if err := s.SeedCableName(ctx, a, b, seed.Name); err != nil {
@@ -297,7 +297,12 @@ func SwitchKind(k model.DeviceKind) bool {
 	return k == model.KindSwitch || k == model.KindUnmanaged
 }
 
-func switchPair(st *diff.State, a, b CableEnd) bool {
+// NameableKind is a switch, or a wall jack whose outlets are each their own run.
+func NameableKind(k model.DeviceKind) bool {
+	return SwitchKind(k) || k == model.KindJack
+}
+
+func nameablePair(st *diff.State, a, b CableEnd) bool {
 	var ka, kb model.DeviceKind
 	for _, d := range st.Devices {
 		if d.ID == a.Device {
@@ -307,5 +312,13 @@ func switchPair(st *diff.State, a, b CableEnd) bool {
 			kb = d.Kind
 		}
 	}
-	return SwitchKind(ka) && SwitchKind(kb)
+	return NameablePair(ka, kb)
+}
+
+// NameablePair: both ends are switches, or at least one end is a wall jack.
+func NameablePair(ka, kb model.DeviceKind) bool {
+	if SwitchKind(ka) && SwitchKind(kb) {
+		return true
+	}
+	return ka == model.KindJack || kb == model.KindJack
 }

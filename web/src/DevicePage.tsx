@@ -33,6 +33,7 @@ import { canCheckPort, uncheckedDetail, whyUnchecked } from "./unchecked";
 import { DeviceAssetCard } from "./DeviceAssetCard";
 import { formatSpeed } from "./edges";
 import { FaceplateEditor } from "./FaceplateEditor";
+import { AddJackPortButton } from "./ManualTools";
 import { FineOffSwitch } from "./FineOff";
 import { DiskNASwitch } from "./DiskNA";
 import { RemoveGone } from "./Gone";
@@ -439,6 +440,7 @@ export function DevicePage({ id, port, onLoggedOut }: { id: string; port?: strin
                   d.source === "manual"
                     ? {
                         ports: manualPorts,
+                        max: d.kind === "jack" ? 8 : 96,
                         grow: async (n) => {
                           await api.editDevice(id, { name: d.name, kind: d.kind, vendor: d.vendor ?? "", model: d.model ?? "", mgmt_ip: d.mgmt_ip ?? "", ports: n });
                           load();
@@ -494,7 +496,15 @@ export function DevicePage({ id, port, onLoggedOut }: { id: string; port?: strin
 
             {p.ports.some((x) => x.physical || x.kind === "bond") && (
               <section className="card">
-                <h3>{isSwitch ? "Ports" : "Cabling per NIC"}</h3>
+                <h3>
+                  {isSwitch ? "Ports" : d.kind === "jack" ? "Outlets" : "Cabling per NIC"}
+                  {d.kind === "jack" && (
+                    <>
+                      {" "}
+                      <AddJackPortButton d={d} onDone={load} />
+                    </>
+                  )}
+                </h3>
                 <PortTable ports={p.ports} selected={selected} onSelect={(n) => select(n)} showSwitchCols={isSwitch} />
               </section>
             )}

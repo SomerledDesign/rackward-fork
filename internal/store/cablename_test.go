@@ -118,7 +118,7 @@ func TestEarlierForkSchemaNumberIsReleased(t *testing.T) {
 		t.Fatal(err)
 	}
 	// An earlier v1.29.0 cable-names build recorded 85 for cable_name, before guest_disk_na used that number.
-	if _, err := db.Exec(`DROP TABLE guest_disk_na; DELETE FROM goose_db_version WHERE version_id = 85; INSERT INTO goose_db_version (version_id, is_applied) VALUES (85, 1)`); err != nil {
+	if _, err := db.Exec(`DROP TABLE guest_disk_na; DROP INDEX IF EXISTS device_floor_jack; ALTER TABLE device DROP COLUMN floor_jack_id; DELETE FROM goose_db_version WHERE version_id >= 85; INSERT INTO goose_db_version (version_id, is_applied) VALUES (85, 1)`); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.Close(); err != nil {

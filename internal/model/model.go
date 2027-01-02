@@ -26,6 +26,7 @@ const (
 	KindUnmanaged DeviceKind = "unmanaged"
 	KindClient    DeviceKind = "client"
 	KindOther     DeviceKind = "other"
+	KindJack      DeviceKind = "jack" // a passive LAN wall plate on the map (decision 0179)
 )
 
 // GuestKind is set on virtual devices that run on a host.

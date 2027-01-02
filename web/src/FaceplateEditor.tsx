@@ -54,7 +54,7 @@ export function FaceplateEditor({ deviceID, initial, ports, resolved, manual, on
   /** The saved layout as the server placed it (refreshed after each save). */
   resolved: Block[];
   /** A device added by hand: how many ports it has, and a way to add more. */
-  manual?: { ports: number; grow: (n: number) => Promise<void> };
+  manual?: { ports: number; grow: (n: number) => Promise<void>; max?: number };
   onSave: (l: Layout) => Promise<void>;
   onClose: () => void;
 }) {
@@ -536,8 +536,8 @@ export function FaceplateEditor({ deviceID, initial, ports, resolved, manual, on
                 setGrowErr("");
                 manual.grow(total).catch((e: Error) => setGrowErr(e.message));
               }}
-              disabled={total > 96}
-              title={total > 96 ? "A device added by hand can have at most 96 ports" : ""}
+              disabled={total > (manual.max ?? 96)}
+              title={total > (manual.max ?? 96) ? `A device added by hand can have at most ${manual.max ?? 96} ports` : ""}
             >
               Add {total - manual.ports} port{total - manual.ports === 1 ? "" : "s"} to this device
             </button>
